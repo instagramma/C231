@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f6f5ef">
-<meta name="study-release" content="3.149">
+<meta name="study-release" content="3.150">
 <title>Study Desk</title>
 <style>
 :root {
@@ -142,7 +142,12 @@ legend { font-size: clamp(1.05rem, 2.2vw, 1.24rem); font-weight: 645; padding: 0
 <main id="main" tabindex="-1"></main>
 <footer class="footer">
   <p id="storage-status">Study Desk saves progress in this browser.</p>
-  <details><summary>About your progress</summary><p>Checked answers here come from the short practice sets. The full course tools keep their own records. Presentation rehearsal is a self-check.</p></details>
+  <details><summary>About your progress</summary><p>Checked answers here come from the short practice sets. The full course tools keep their own records. Presentation rehearsal is a self-check.</p>
+  <div id="activity-export" hidden>
+    <p>Study activity stays in this browser. The export includes when you opened practice or checked an answer, the question ID, and whether it was correct. It leaves out your answer text.</p>
+    <button class="button secondary" type="button" id="export-activity">Export study activity</button>
+    <p id="export-status" role="status"></p>
+  </div></details>
 </footer>
 <noscript>Use <a href="./chem231-start.html#chapter-practice">Chemistry practice</a> or <a href="./phys210.html#home">Physics practice</a> directly.</noscript>
 <script>
@@ -679,10 +684,105 @@ window.STUDY_COURSES.physics = {
 
 </script>
 <script>
+/* Browser-local records for the Learning Profile export. */
+window.studyActivity = (() => {
+  'use strict';
+
+  const prefix = 'study-desk-activity-v1:';
+  const schema = 'study-desk-activity-v1';
+  const disabled = new URLSearchParams(location.search).get('qa') === '1';
+  const id = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const visit = { id, events: [] };
+  const shown = new Set();
+  const container = document.querySelector('#activity-export');
+  const status = document.querySelector('#export-status');
+  let enabled = !disabled;
+
+  if (enabled) {
+    try {
+      localStorage.getItem(prefix + id);
+      container.hidden = false;
+    } catch {
+      enabled = false;
+    }
+  }
+
+  function store() {
+    try {
+      localStorage.setItem(prefix + id, JSON.stringify(visit));
+    } catch {
+      enabled = false;
+      status.textContent = 'This browser could not save new activity.';
+    }
+  }
+
+  function open() {
+    if (enabled && document.visibilityState === 'visible' && !visit.events.length) {
+      visit.events.push({ type: 'opened', at: new Date().toISOString() });
+      store();
+    }
+  }
+
+  function record(type, fields) {
+    if (!enabled) return;
+    open();
+    if (!enabled || !visit.events.length) return;
+    visit.events.push({ type, at: new Date().toISOString(), ...fields });
+    store();
+  }
+
+  function showExample(set) {
+    if (shown.has(set) || document.visibilityState !== 'visible') return;
+    shown.add(set);
+    record('example_shown', { set });
+  }
+
+  function exportVisits() {
+    try {
+      const visits = Object.keys(localStorage).filter((key) => key.startsWith(prefix)).flatMap((key) => {
+        try {
+          const entry = JSON.parse(localStorage.getItem(key));
+          return entry?.id && key === prefix + entry.id && Array.isArray(entry.events) ? [entry] : [];
+        } catch {
+          return [];
+        }
+      });
+      if (!visits.length) {
+        status.textContent = 'There is no saved study activity in this browser yet.';
+        return;
+      }
+      const exportedAt = new Date().toISOString();
+      const payload = JSON.stringify({ schema, exportedAt, visits }, null, 2);
+      const url = URL.createObjectURL(new Blob([payload], { type: 'application/json' }));
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = `study-desk-activity-${exportedAt.slice(0, 10)}.json`;
+      document.body.append(anchor);
+      anchor.click();
+      anchor.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      status.textContent = 'Activity export is ready.';
+    } catch {
+      status.textContent = 'Could not export activity from this browser.';
+    }
+  }
+
+  if (enabled) {
+    document.querySelector('#export-activity').addEventListener('click', exportVisits);
+    document.addEventListener('visibilitychange', open);
+    open();
+  }
+
+  return { record, showExample, exampleShown: (set) => shown.has(set) };
+})();
+
+</script>
+<script>
 (() => {
   'use strict';
 
   const courses = window.STUDY_COURSES;
+  const activity = window.studyActivity;
   const main = document.querySelector('#main');
   const storeKey = 'gabe-study-desk-v1';
   const day = 24 * 60 * 60 * 1000;
@@ -888,7 +988,7 @@ window.STUDY_COURSES.physics = {
       const result = session.answers[session.index];
       body = question(item, result, `Question ${session.index + 1} of ${items.length}`, session.index + Number(Boolean(result)), items.length);
       if (drill.worked) {
-        body += `<details class="practice"><summary>See the worked example</summary><h2>${html(drill.worked.title)}</h2>${worked(drill)}</details>`;
+        body += `<details class="practice" data-worked-example><summary>See the worked example</summary><h2>${html(drill.worked.title)}</h2>${worked(drill)}</details>`;
       }
     }
     return `${back(course.short || course.name, `#${course.id}`)}${intro(drill.title, drill.description ?? 'Work out your answer before checking it.', course.code)}${body}`;
@@ -974,9 +1074,17 @@ window.STUDY_COURSES.physics = {
       if (tab.dataset.section === section) tab.setAttribute('aria-current', 'page');
       else tab.removeAttribute('aria-current');
     }
+    markVisibleExample();
     const title = main.querySelector('h1');
     document.title = route === 'home' ? 'Study Desk' : `${title.textContent} · Study Desk`;
     if (focus) main.focus({ preventScroll: true });
+  }
+
+  function markVisibleExample() {
+    if (keys.includes(route) && practice(route)?.worked &&
+        (!state.seen[route] || main.querySelector('[data-worked-example][open]'))) {
+      activity.showExample(route);
+    }
   }
 
   function navigate() {
@@ -1032,6 +1140,16 @@ window.STUDY_COURSES.physics = {
       reviewIdToSave = saveReview(route, item, result.ok, Date.now());
     }
     save(entry ? null : route, reviewIdToSave);
+    const set = entry?.key ?? route;
+    const path = entry ? 'review' : 'practice';
+    activity.record('checked', {
+      set, item: item.id, path, correct: result.ok, exampleShown: activity.exampleShown(set),
+      row: entry ? (entry.fresh ? 'new_variant' : 'review_retry') : (session.pass ?? 'unknown'),
+      ...(entry ? { baseItem: entry.id } : {}),
+    });
+    if (!entry && session.index + 1 === baseItems(route).length) {
+      activity.record('finished', { set, path, item: item.id });
+    }
     render();
     document.querySelector('#feedback')?.focus();
   });
@@ -1045,24 +1163,35 @@ window.STUDY_COURSES.physics = {
     const target = event.target.closest('[data-action]');
     if (!target || !keys.includes(route)) return;
     const session = resumeSession(route);
-    if (target.dataset.action === 'start') state.seen[route] = true;
-    else if (target.dataset.action === 'next' && session.answers[session.index]) {
+    const action = target.dataset.action;
+    if (action === 'start') {
+      session.pass ??= session.answers.length ? 'unknown' : 'first_pass';
+      state.seen[route] = true;
+    } else if (action === 'next' && session.answers[session.index]) {
       session.index += 1;
       session.done = session.index >= baseItems(route).length;
-    } else if (target.dataset.action === 'restart') {
+    } else if (action === 'restart') {
       session.index = 0;
       session.answers = [];
       session.done = false;
+      session.pass = 'repeat';
     } else return;
 
     state.sessions[route] = session;
     state.last = route;
     save(route);
+    if (action === 'start' || action === 'restart') {
+      activity.record('started', { set: route, path: 'practice' });
+    }
     render();
     const newQuestion = document.querySelector('#question');
     (newQuestion ?? main).focus();
   });
 
+  document.addEventListener('visibilitychange', markVisibleExample);
+  main.addEventListener('toggle', (event) => {
+    if (event.target.matches('[data-worked-example]')) markVisibleExample();
+  }, true);
   window.addEventListener('hashchange', navigate);
   window.addEventListener('pageshow', () => {
     if (lastRoute !== undefined && document.activeElement === document.body) render();
