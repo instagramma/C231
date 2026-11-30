@@ -664,4 +664,1849 @@ root.addEventListener('pagehide',sync);
 root.ChemRebuildPreview={...api,state:()=>clone(s),home,qa};
 home();
 })(typeof window!=='undefined'?window:{});
-</script></body></html>
+</script>
+<style>
+#pa-app { --pa-ink:#172f38; --pa-blue:#175e66; --pa-muted:#465f68; --pa-paper:#fff; --pa-line:#c6d7dc; --pa-wash:#eaf4f4; box-sizing:border-box; color:var(--pa-ink); max-width:75rem; margin:auto; padding:clamp(.75rem, 3vw, 2.25rem); }
+#pa-app *, #pa-app *::before, #pa-app *::after { box-sizing:border-box; }
+#pa-app [hidden], #pa-app[hidden], #work[hidden] { display:none !important; }
+#pa-app button, #pa-app a, #pa-app label, #pa-app summary { touch-action:manipulation; }
+#pa-app button { cursor:pointer; min-height:44px; padding:.55rem .9rem; }
+#pa-app button:disabled { cursor:default; }
+#pa-app .pa-action { background:var(--pa-blue); color:#fff; border-color:var(--pa-blue); font-weight:650; }
+#pa-app .pa-nav, #pa-app .pa-row { display:flex; flex-wrap:wrap; gap:.55rem; align-items:center; }
+#pa-app .pa-nav { margin-bottom:1rem; }
+#pa-app .pa-rail { display:grid; gap:1rem; grid-template-columns:minmax(0, 1fr) minmax(15rem, 22rem); align-items:start; }
+#pa-app .pa-rail > *, #pa-app fieldset { min-width:0; }
+#pa-app .pa-panel, #pa-app .pa-hero { padding:clamp(.85rem, 2.2vw, 1.55rem); background:var(--pa-paper); border:1px solid var(--pa-line); border-radius:.9rem; }
+#pa-app .pa-hero { margin-bottom:1rem; background:var(--pa-wash); }
+#pa-app h1, #pa-app h2, #pa-app h3, #pa-app p { margin:0 0 .7rem; overflow-wrap:anywhere; }
+#pa-app h1 { font-size:clamp(1.55rem, 4.5vw, 2.6rem); line-height:1.16; }
+#pa-app h2 { font-size:1.25rem; line-height:1.25; }
+#pa-app h3 { font-size:1.04rem; }
+#pa-app .pa-kicker { font-size:.83rem; color:var(--pa-blue); font-weight:700; }
+#pa-app .pa-muted { color:var(--pa-muted); font-size:.91rem; }
+#pa-app .pa-error { color:#802514; }
+#pa-app .pa-stack { display:grid; gap:.75rem; }
+#pa-app .pa-list { display:grid; gap:.5rem; padding-left:0; list-style:none; }
+#pa-app .pa-list li > button { display:flex; align-items:center; width:100%; justify-content:space-between; gap:.5rem; text-align:left; }
+#pa-app .pa-list li > button span { flex-shrink:0; }
+#pa-app details { margin:.7rem 0; }
+#pa-app summary { cursor:pointer; font-weight:650; min-height:40px; padding-block:.35rem; }
+#pa-app .pa-mols { display:flex; flex-wrap:wrap; gap:.45rem; align-items:center; min-width:0; }
+#pa-app figure { margin:0; min-width:0; width:min(100%, 19rem); }
+#pa-app figure svg { width:100%; height:auto; display:block; max-height:11rem; }
+#pa-app .pa-equation { display:grid; gap:.65rem; grid-template-columns:1fr auto 1fr; align-items:center; margin-bottom:.8rem; min-width:0; }
+#pa-app .pa-equation > * { min-width:0; }
+#pa-app .pa-arrow { font-size:1.5rem; color:var(--pa-blue); }
+#pa-app fieldset { margin:0 0 .85rem; padding:0; border:0; }
+#pa-app legend { margin-bottom:.55rem; font-weight:650; }
+#pa-app .pa-choice { display:flex; align-items:flex-start; gap:.55rem; border:1px solid var(--pa-line); padding:.65rem .7rem; border-radius:.55rem; min-height:44px; cursor:pointer; }
+#pa-app .pa-choice:has(input:checked) { outline:2px solid var(--pa-blue); background:var(--pa-wash); }
+#pa-app .pa-choice input { flex:0 0 auto; margin-top:.3rem; }
+#pa-app .pa-choice > span { min-width:0; }
+#pa-app .pa-choice figure { max-width:14rem; }
+#pa-app .pa-feedback { border-left:4px solid var(--pa-blue); background:var(--pa-wash); padding:.75rem; margin:.85rem 0; overflow-wrap:anywhere; }
+#pa-app .pa-drawing { max-width:100%; width:100%; height:clamp(220px, 45vh, 345px); border:1px solid var(--pa-line); border-radius:.55rem; overflow:hidden; background:#fff; }
+#pa-app textarea { width:100%; min-height:6rem; padding:.7rem; border:1px solid var(--pa-line); border-radius:.55rem; font:inherit; color:inherit; }
+#pa-app .pa-task { margin-block:1rem; }
+#pa-app .pa-draw-head { margin-top:1rem; }
+#pa-app a { color:#12555f; }
+#pa-launch { min-height:44px; font-weight:700; }
+@media(max-width:670px) {
+  #pa-app .pa-rail { grid-template-columns:1fr; }
+  #pa-app .pa-equation { grid-template-columns:1fr; }
+  #pa-app .pa-equation .pa-arrow { transform:rotate(90deg); width:1.5rem; margin-left:.55rem; }
+}
+
+</style>
+<script>
+/* Shared answer and review rules for the local Chapter 8/9 study path. */
+(function (root) {
+  'use strict';
+  const DAY = 24 * 60 * 60 * 1000;
+  const STORAGE_KEY = 'gabe-chem-additions-private-v1';
+  const REVIEW_DAYS = [1, 3, 7];
+
+  function emptyStudy() {
+    return { version: 1, chapter: 8, view: { kind: 'home' }, seen: {},
+      drafts: {}, attempts: [], returns: {}, presentations: {} };
+  }
+
+  function loadStudy(text) {
+    if (!text) return emptyStudy();
+    const data = JSON.parse(text);
+    const isMap = value => !!value && typeof value === 'object' && !Array.isArray(value);
+    if (data?.version !== 1 || !Array.isArray(data.attempts) ||
+        !isMap(data.view) || ![data.seen, data.drafts, data.returns, data.presentations].every(isMap) ||
+        !data.attempts.every(isMap) || !Object.values(data.drafts).every(isMap) ||
+        !Object.values(data.returns).every(isMap) || !Object.values(data.presentations).every(isMap)) {
+      throw new Error('Saved practice could not be read.');
+    }
+    return data;
+  }
+
+  function attemptCondition({ mode, seen, assisted, noHelp, repeated }) {
+    if (assisted) return 'after-feedback';
+    if (mode === 'lesson') return 'after-example';
+    if (repeated || seen) return 'familiar';
+    return noHelp ? 'no-help-report' : 'help-unknown';
+  }
+
+  function schedule(study, lessonId, ok, mode, now = Date.now()) {
+    const previous = study.returns[lessonId];
+    const reviewIndex = ok && mode === 'review' && previous && now >= previous.dueAt
+      ? Math.min(previous.index + 1, REVIEW_DAYS.length - 1)
+      : ok && previous ? previous.index : 0;
+    if (previous && previous.dueAt <= now && mode !== 'review') return;
+    study.returns[lessonId] = {
+      index: reviewIndex,
+      dueAt: now + REVIEW_DAYS[reviewIndex] * DAY,
+    };
+  }
+
+  function dueLessons(study, now = Date.now()) {
+    return Object.entries(study.returns)
+      .filter(([, record]) => record.dueAt <= now)
+      .sort((a, b) => a[1].dueAt - b[1].dueAt)
+      .map(([id]) => id);
+  }
+
+  function patchMissingKey(message) {
+    return { ok: null, message, results: [] };
+  }
+
+  function modelKey(grader, smiles, stereo) {
+    const model = grader.inspect(grader.model({ smiles }));
+    if (model.status !== 'valid') throw new Error('Invalid product model');
+    return stereo === 'ignore' ? model.flat : model.id;
+  }
+
+  function gradeProducts(grader, task, molfiles) {
+    if (task.manual) return patchMissingKey('Saved for comparison with the model.');
+    if (!Array.isArray(task.expected) || task.expected.length < 1) {
+      return patchMissingKey('This problem needs a reviewed answer model.');
+    }
+    const stereo = task.requiredStereo === false ? 'ignore' : 'require';
+    let keys;
+    try {
+      keys = task.expected.map(smiles => modelKey(grader, smiles, stereo));
+    } catch {
+      return patchMissingKey('The product model needs a correction. The drawing is still saved.');
+    }
+    if (new Set(keys).size !== keys.length) {
+      return patchMissingKey('The model duplicates a product. The drawing is still saved.');
+    }
+    if (!Array.isArray(molfiles) || molfiles.length !== keys.length) {
+      return { ok: false, message: 'Check the requested number of distinct organic products.', results: [] };
+    }
+    const models = task.expected.map(smiles => ({ smiles }));
+    const signatures = new Set();
+    const results = Array.from(molfiles, molfile => {
+      if (!molfile) return { ok: null, code: 'blank', message: 'Draw one product here.' };
+      const checked = grader.compare(molfile, { stereo, models });
+      const result = { ok: checked.ok, code: checked.code, message: checked.message };
+      if (checked.ok === true) {
+        if (signatures.has(checked.signature)) {
+          return { ok: false, code: 'duplicate', message: 'This product repeats another box. Draw each distinct product once.' };
+        }
+        signatures.add(checked.signature);
+        result.message = stereo === 'ignore'
+          ? 'Connectivity, bond orders and formal charges match.'
+          : 'Connectivity, bond orders, formal charges and specified stereochemistry match.';
+      }
+      return result;
+    });
+    const ok = results.every(result => result.ok === true) ? true
+      : results.some(result => result.ok === false) ? false : null;
+    return { ok, results };
+  }
+
+  const api = { STORAGE_KEY, emptyStudy, loadStudy, attemptCondition, schedule, dueLessons, modelKey, gradeProducts };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.ChemPrivateAdditionsCore = api;
+})(typeof window === 'undefined' ? globalThis : window);
+
+</script>
+<script>
+/* Original private study examples informed by the CHEM 231 course material.
+   Structures are isomeric SMILES. Product arrays contain every required member;
+   their order carries no meaning. Keep this file out of public release staging. */
+(function (root) {
+  'use strict';
+
+  const sources = { textbook: { label: 'Klein, Organic Chemistry, Chapter 8', url: 'https://www.wiley.com/en-ca/organic-chemistry-5th-edition-p-9781394189502' } };
+
+  const worked = (start, reagents, products, steps) => ({start,reagents,products,steps});
+  const choice = (text, feedback) => ({text,feedback});
+  const graph = (smiles, feedback) => ({text:'',smiles,feedback});
+  const set = (products, feedback) => ({text:'',products,feedback});
+  const check = (id, prompt, start, reagents, choices, answer) => ({id,prompt,start,reagents,choices,answer});
+  const draw = (prompt,start,reagents,expected,reason,requiredStereo = false) =>
+    ({prompt,start,reagents,expected,requiredStereo,reason});
+  const paper = (prompt,start,reagents,expected,reason,requiredStereo = false) =>
+    ({...draw(prompt,start,reagents,expected,reason,requiredStereo),manual:true});
+  const unit = (id,title,sourceIds,lessons) => ({id:'ch8-'+id,title,sourceIds:['textbook'],lessons});
+
+  const units = [
+    unit('intro','Read an alkene addition',['objectives','slides','table'],[
+      {
+        id:'ch8-intro-read',title:'Find the two reacting carbons',
+        rule:'Find the C=C. Both of those carbons are involved in the addition.',
+        why:'The pi part of the double bond changes. For an addition, the two original carbons usually stay connected by a single bond.',
+        watch:'Sketch the carbon frame first. Then decide what joins it, where each group goes, and whether they arrive from the same or opposite faces.',
+        worked:worked('C=C(C)C','HBr',['CC(C)(C)Br'],[
+          'Find the two carbons in the double bond.',
+          'Put H on the terminal carbon and Br on the other carbon.',
+          'Change C=C to C–C and keep all four carbons.'
+        ]),
+        checks:[
+          check('ch8-intro-bond','Which bond changes order in the addition shown?', 'C=CCC','H₂, Pd',[
+            choice('The C–C single bond nearest the end.','Find the bond drawn with two lines. That is the one being reduced.'),
+            choice('The C=C double bond.','Correct. Hydrogenation converts that double bond to a single bond.'),
+            choice('Every bond in the parent chain.','Only bonds at the reacting site change here. The remaining chain stays intact.')
+          ],1),
+          check('ch8-intro-two-terms','For this expected addition, which question is about regiochemistry?', 'C=CCCC','1. BH₃, THF  2. H₂O₂, OH⁻',[
+            choice('Which former alkene carbon receives OH?','Correct. Regiochemistry tells you where each new group goes.'),
+            choice('Do H and OH approach from the same face?','That asks about stereochemistry. Same face means syn.'),
+            choice('Is the OH bond drawn pointing up on the screen?','Page direction alone cannot establish relative stereochemistry.')
+          ],0)
+        ],
+        transfer:draw('Draw the product. Keep the full carbon chain.', 'CCC=C(C)C','H₂, Pt',['CCCC(C)C'],'Both former alkene carbons gain H. The double bond becomes single.')
+      }
+    ]),
+    unit('alkene-bridge','Name and compare alkenes',['objectives','slides','sheet1'],[
+      {
+        id:'ch8-alkene-name',title:'Choose the parent and locate the double bond',
+        rule:'Choose a longest eligible chain containing C=C. Give the double bond the lower number.',
+        why:'The ene suffix names the position of the double bond. A branch number comes after the double-bond position is fixed.',
+        watch:'For E/Z, compare the two directly attached groups at each alkene carbon by CIP priority. Check whether both ends have two different groups before assigning E or Z.',
+        worked:worked('C/C=C/C(C)C','Naming only',[],[
+          'Follow the five-carbon chain through the double bond.',
+          'Number from the left to give C=C position 2.',
+          'The name is (E)-4-methylpent-2-ene. The higher-priority carbon group at each end lies on the opposite face.'
+        ]),
+        checks:[
+          check('ch8-alkene-name-label','What is the correct name of this alkene?', 'C=CC(C)CC','Naming only',[
+            choice('3-Methylpent-4-ene','Number from the double-bond end. The double bond then has locant 1.'),
+            choice('3-Methylpent-1-ene','Correct. The five-carbon parent includes C=C. Counting from that end puts methyl at C3.'),
+            choice('2-Ethylbut-3-ene','A longer five-carbon chain includes the double bond.')
+          ],1),
+          check('ch8-alkene-ez-eligible','Can this alkene be assigned E or Z?', 'CC=C(C)C','Naming only',[
+            choice('Yes. This drawing is E.','Check each end separately. One of the alkene carbons has two identical methyl groups.'),
+            choice('Yes. This drawing is Z.','One alkene carbon has two identical methyl groups. A same-side drawing does not create E/Z here.'),
+            choice('No. One alkene carbon holds two identical groups.','Correct. Both alkene carbons must hold two different groups for E/Z to apply.')
+          ],2)
+        ],
+        transfer:paper('Name the alkene. Give the parent, double-bond locant, substituent and E/Z descriptor.', 'C/C=C\\CC(C)C','Naming only',[],'(Z)-5-methylhex-2-ene. The higher-priority carbon groups are on the same side of C=C.')
+      },
+      {
+        id:'ch8-alkene-stability',title:'Compare substitution and heat of hydrogenation',
+        rule:'Count carbon groups directly attached to the two alkene carbons, excluding their bond to each other.',
+        why:'Within a comparable set of simple acyclic alkenes, greater substitution generally stabilizes C=C. Among similar disubstituted alkenes, the less crowded trans form is usually more stable.',
+        watch:'For isomers that hydrogenate to the same alkane, the more stable starting alkene gives off less heat.',
+        worked:worked('C=C(C)CC','Compare with 2-methylbut-2-ene',[],[
+          'The shown terminal alkene has two carbon groups directly attached to its double bond.',
+          '2-methylbut-2-ene has three such groups and hydrogenates to the same alkane.',
+          'The internal, more substituted alkene is more stable and releases less heat on hydrogenation.'
+        ]),
+        checks:[
+          check('ch8-alkene-stability-count','How many carbon groups are directly attached to this C=C?', 'CC=C(C)CC','Count substitution',[
+            choice('Two','One end has one group. The other end has two groups.'),
+            choice('Four','The alkene carbons themselves do not count as substituents.'),
+            choice('Three','Correct. The ends carry one and two carbon groups, for three total.')
+          ],2),
+          check('ch8-alkene-heat','Which starting alkene gives off less heat on hydrogenation to butane?', 'C=CCC','Compare with trans-but-2-ene',[
+            choice('But-1-ene','The terminal alkene is less stable. It falls farther in energy to reach butane.'),
+            choice('trans-But-2-ene','Correct. The internal disubstituted alkene starts lower in energy, so the heat released is smaller.'),
+            choice('Both give off the same heat','The products are identical, but the starting alkene energies differ.')
+          ],1),
+          check('ch8-alkene-heat-ring','Which alkene is expected to release more heat during hydrogenation?', 'C1=CCC1','Compare with cyclohexene. Consider the change in ring strain.',[
+            choice('Cyclobutene','Correct. The strained double bond in the four-membered ring loses more of its strain on reduction.'),
+            choice('Cyclohexene','For these rings, look for the starting alkene with unusually strained double-bond geometry.'),
+            choice('The ring size gives no useful information.','The four-membered ring strains the starting alkene more. That helps explain the difference in heat released.')
+          ],0)
+        ]
+      }
+    ]),
+    unit('hx','Add HX with or without peroxide',['slides','lessons','sheet1','table'],[
+      {
+        id:'ch8-hx-mark',title:'Map H and Br without peroxide',
+        rule:'With HBr alone, protonate the double bond to place the positive charge at the more stable site. Br⁻ then attacks that carbon.',
+        why:'For the simple alkyl cases here, a carbocation with more neighboring carbon groups is better stabilized.',
+        watch:'Once a free carbocation forms, check for a favorable shift before attaching Br. A planar carbocation can be attacked from either face.',
+        worked:worked('CC=C(C)C','HBr',['CCC(C)(C)Br'],[
+          'Draw the alkene electrons moving to H and the H–Br bond pair going to Br.',
+          'H joins the less substituted alkene carbon, leaving a tertiary carbocation at the other carbon.',
+          'Br⁻ attacks that positive carbon.'
+        ]),
+        checks:[
+          check('ch8-hx-place','Which connectivity is the major product?', 'C=CCCC','HBr. Report connectivity only.',[
+            graph('CCCCCBr','1-Bromopentane puts Br at the end. That orientation is expected in the peroxide case.'),
+            graph('CC(Br)CCC','Correct. H adds to the end, so Br captures the secondary carbocation at C2.'),
+            graph('CCC(Br)CC','Br must attack the carbocation formed from adding H to the alkene. A secondary-to-secondary shift gives no favored placement here.')
+          ],1),
+          check('ch8-hx-shift','After a carbocation forms, what is the next decision?', 'C=CC(C)C','HBr',[
+            choice('Check whether a neighboring H or carbon group can shift to give a more stable carbocation.','Correct. Here a hydride shift can change a secondary carbocation into a tertiary one.'),
+            choice('Br must always attack the carbon where the charge started.','The charge can move first if a favorable adjacent shift is available.'),
+            choice('Pull H off the alkene to make a triple bond.','This is addition to the alkene. Protonation starts the reaction.')
+          ],0)
+        ],
+        transfer:draw('Draw the major organic product. Include the rearrangement if it stabilizes the carbocation.', 'C=CC(C)C','HBr',['CCC(C)(C)Br'],'After protonation, a hydride shift from the neighboring tertiary carbon places the charge there. Br bonds to that carbon.')
+      },
+      {
+        id:'ch8-hx-roor',title:'Recognize the radical HBr route',
+        rule:'HBr with peroxide puts Br on the less substituted alkene carbon in the standard simple alkyl examples.',
+        why:'Br radical adds first. Its addition leaves the more stable carbon radical, which then takes H from another HBr.',
+        watch:'The peroxide effect taught here is for HBr. Anti-Markovnikov tells you where Br goes. It is separate from anti face addition.',
+        worked:worked('C=CCC','HBr, ROOR',['CCCCBr'],[
+          'Peroxide starts a radical chain.',
+          'Br radical attaches to the terminal carbon, leaving a secondary radical.',
+          'The secondary radical takes H from HBr to give 1-bromobutane.'
+        ]),
+        checks:[
+          check('ch8-hx-roor-route','Which reagent set gives the product with Br at the terminal carbon?', 'C=C(C)CC','Choose reagents for 1-bromo-2-methylbutane.',[
+            choice('HBr with peroxide','Correct. Radical Br attaches at the end to leave the more stable radical at the neighboring carbon.'),
+            choice('HBr without peroxide','The ionic route puts Br on the more substituted carbon.'),
+            choice('Br₂ in an inert solvent','Br₂ adds Br to both alkene carbons.')
+          ],0),
+          check('ch8-hx-roor-face','What does anti-Markovnikov describe in this reaction?', 'C=CCCC','HBr, ROOR',[
+            choice('Br and H add from opposite faces.','That is the meaning of anti addition. Radical HBr addition does not have this required face relationship.'),
+            choice('Br bonds to the less substituted alkene carbon.','Correct. The word describes the location of Br.'),
+            choice('Both alkene carbons gain Br.','This reagent adds one H and one Br. Br₂ adds two Br atoms.')
+          ],1)
+        ],
+        transfer:draw('Draw the major product. Report connectivity only.', 'C=CCCCCC','HBr, ROOR',['CCCCCCCBr'],'Br attaches to the terminal carbon, leaving the more stable internal radical before hydrogen transfer.')
+      }
+    ]),
+    unit('acid-hydration','Hydrate through a free carbocation',['slides','lessons','table','sheet1'],[
+      {
+        id:'ch8-acid-hydrate',title:'Finish the water attack and remove H',
+        rule:'Aqueous acid adds H and OH. For a simple unsymmetrical alkene, the OH normally goes to the more substituted carbon.',
+        why:'The alkene takes H first. Neutral water attacks the resulting carbocation, making an oxygen with three bonds and a positive charge. A base removes H to give the alcohol.',
+        watch:'Check for a hydride or alkyl shift before water attack. Check both faces if the final structure can have a stereocenter.',
+        worked:worked('C=C(C)CC','H₃O⁺',['CCC(C)(C)O'],[
+          'H joins the end carbon to put the charge at the tertiary site.',
+          'Water attacks the charged carbon and the attached oxygen has three bonds.',
+          'Another water molecule removes H. The product is neutral 2-methylbutan-2-ol.'
+        ]),
+        checks:[
+          check('ch8-acid-charge','What immediately follows neutral water attacking the carbocation?', 'C=CCCC','H₃O⁺',[
+            choice('A neutral alcohol with oxygen already holding one H.','The attacking water brings both of its H atoms. Deprotonation happens next.'),
+            choice('Oxygen holds two H atoms and the carbon bond. It is positively charged.','Correct. Three bonds give the attacking oxygen a positive charge.'),
+            choice('The alkene reforms and hydroxide attacks.','The nucleophile under these acidic conditions is neutral water.')
+          ],1),
+          check('ch8-acid-faces','What organic stereoisomers are formed by hydration of this achiral alkene?', 'C=CCC','H₃O⁺',[
+            choice('Both enantiomers of butan-2-ol','Correct. Water can attack either face of the planar carbocation.'),
+            choice('Only (R)-butan-2-ol','The achiral conditions do not select just the R face.'),
+            choice('One achiral butan-1-ol','The favored pathway places the charge and then OH at C2.')
+          ],0)
+        ],
+        transfer:draw('Draw the major organic product after any favorable rearrangement.', 'C=CC(C)(C)C','H₃O⁺',['CC(C)C(C)(C)O'],'The first carbocation is secondary. An adjacent methyl shift creates a tertiary carbocation. Water attack and deprotonation give the rearranged alcohol.')
+      }
+    ]),
+    unit('oxymercuration','Place OH without a skeletal rearrangement',['slides','table','sheet2'],[
+      {
+        id:'ch8-oxy-select',title:'Choose the Markovnikov hydration without shifts',
+        rule:'1. Hg(OAc)₂, H₂O  2. NaBH₄ gives Markovnikov H/OH addition without free-carbocation shifts.',
+        why:'A bridge holds the intermediate together. Water opens it at the carbon with greater partial positive character. NaBH₄ replaces the mercury-containing group with H.',
+        watch:'The first opening is anti. The final H/OH pair has no strict syn/anti requirement after the reduction step.',
+        worked:worked('C=CC(C)C','1. Hg(OAc)₂, H₂O  2. NaBH₄',['CC(O)C(C)C'],[
+          'Mark OH at the more substituted former alkene carbon.',
+          'Keep the carbon skeleton. A free carbocation does not form.',
+          'The final H occupies the other former alkene carbon. The structure here shows the connectivity.'
+        ]),
+        checks:[
+          check('ch8-oxy-choose','Which route gives the shown skeleton with OH on C2 and avoids a rearrangement?', 'C=CC(C)(C)C','Target connectivity: 3,3-dimethylbutan-2-ol.',[
+            choice('Aqueous acid hydration','A free secondary carbocation could rearrange in this substrate.'),
+            choice('Hydroboration-oxidation','This route keeps the skeleton but puts OH at the terminal carbon.'),
+            choice('1. Hg(OAc)₂, H₂O  2. NaBH₄','Correct. This gives the Markovnikov alcohol without the skeletal shift.')
+          ],2),
+          check('ch8-oxy-stereo','What face relationship is fixed for the final H and OH?', 'CC=CCC','1. Hg(OAc)₂, H₂O  2. NaBH₄',[
+            choice('Strictly anti because water opens the bridge from behind.','That opening refers to the mercury-containing intermediate. The reduction changes the relationship.'),
+            choice('No strict syn/anti relationship is required for the final product.','Correct. Initial opening is anti, but replacing mercury with H does not preserve a strict rule for final H and OH.'),
+            choice('Strictly syn because it has two steps.','Step count does not determine face selectivity.')
+          ],1)
+        ],
+        transfer:draw('Draw the Markovnikov alcohol. Report connectivity only.', 'C=CC(C)(C)C','1. Hg(OAc)₂, H₂O  2. NaBH₄',['CC(O)C(C)(C)C'],'OH is at C2 and the adjacent quaternary carbon remains in the original position.')
+      }
+    ]),
+    unit('hydroboration','Hydroboration followed by oxidation',['slides','lessons','table','sheet2'],[
+      {
+        id:'ch8-hydroboration-where',title:'Put OH at the less substituted end',
+        rule:'Use 1. BH₃, THF  2. H₂O₂, OH⁻. The new H and OH end up on the same face. OH goes to the less substituted carbon.',
+        why:'B initially attaches to the less crowded alkene carbon. Oxidation replaces its C–B bond with C–O while keeping the local arrangement.',
+        watch:'Anti-Markovnikov describes OH placement. The face rule for H and OH is syn.',
+        worked:worked('C=C(C)CC','1. BH₃, THF  2. H₂O₂, OH⁻',['OCC(C)CC'],[
+          'Locate the terminal carbon. It receives B during addition.',
+          'H goes to the more substituted carbon from the same face.',
+          'Oxidation puts OH where B was. The drawing shown here gives connectivity.'
+        ]),
+        checks:[
+          check('ch8-hydro-place','Which connectivity matches the expected alcohol?', 'C=C1CCCCC1','1. BH₃, THF  2. H₂O₂, OH⁻',[
+            graph('CC1(O)CCCCC1','This puts OH on the more substituted ring carbon. The specified route puts it on the carbon outside the ring.'),
+            graph('OCC1CCCCC1','Correct. The external carbon receives OH and stays attached to the cyclohexane ring.'),
+            graph('OC1CCCCC1','This drawing lost one carbon. The carbon outside the ring stays in the product.')
+          ],1),
+          check('ch8-hydro-condition','Which combination describes the addition?', 'C=CCCCC','1. BH₃, THF  2. H₂O₂, OH⁻',[
+            choice('Markovnikov and syn','The new H and OH do arrive syn. OH goes to the less substituted carbon.'),
+            choice('Anti-Markovnikov and anti','Placement is right. Both new groups arrive from the same face.'),
+            choice('Anti-Markovnikov and syn','Correct. OH goes to the less substituted carbon and both new groups arrive from the same face.')
+          ],2),
+          check('ch8-hydro-transition-state','Which model belongs to the first-step transition state?', 'C=CCCC','BH₃, THF. Consider the first step only.',[
+            choice('A four-center arrangement with B approaching the end carbon and H approaching the other carbon.','Correct. The new C–B and C–H bonds form together at one face of the alkene.'),
+            choice('A carbocation that waits for a separate hydride transfer.','The B–H transfer and C–B bond formation belong to a single event. Draw a transition state rather than a carbocation intermediate.'),
+            choice('A three-membered bromonium ion.','A bromonium ion is formed by Br₂, which is absent here.')
+          ],0)
+        ],
+        transfer:draw('Draw the organic product. Report connectivity only.', 'C=C(C)CCC','1. BH₃, THF  2. H₂O₂, OH⁻',['OCC(C)CCC'],'The alkene’s end carbon becomes CH₂OH. The two new bonds ultimately put H and OH on the same face.')
+      },
+      {
+        id:'ch8-hydroboration-stereo',title:'Check which groups were actually added',
+        rule:'Apply syn to the new H and OH. Then compare the position of OH with any group already attached to the alkene.',
+        why:'On a ring, H and a preexisting substituent attached to the same carbon point toward different faces after it becomes tetrahedral.',
+        watch:'For 1-methylcyclohexene, the new H and OH are cis. The original methyl and the new OH are trans.',
+        worked:worked('CC1=CCCCC1','1. BH₃, THF  2. H₂O₂, OH⁻',['C[C@H]1CCCC[C@@H]1O','C[C@@H]1CCCC[C@H]1O'],[
+          'OH joins the less substituted ring carbon.',
+          'New H at the methyl-bearing carbon is on the same face as OH.',
+          'Methyl is on the opposite face from that H. Either approached face gives one member of the trans enantiomer pair.'
+        ]),
+        checks:[
+          check('ch8-hydro-pair','After this addition, how are the original ethyl and the new OH related?', 'CCC1=CCCC1','1. BH₃, THF  2. H₂O₂, OH⁻',[
+            choice('They are cis because the reaction is syn.','Syn compares the new H and OH. The original ethyl points opposite the new H.'),
+            choice('They are trans because the original ethyl points opposite the newly added H.','Correct. Apply syn to the two groups that actually crossed C=C.'),
+            choice('No face relationship applies to groups on a ring.','These ring substituents have a definite relative face relationship.')
+          ],1)
+        ],
+        transfer:paper('Draw both organic stereoisomers. Mark the two incoming groups, then show the relationship of the original propyl and new OH.', 'CCCC1=CCCC1','1. BH₃, THF  2. H₂O₂, OH⁻',['CCC[C@H]1CCC[C@@H]1O','CCC[C@@H]1CCC[C@H]1O'],'New H and OH are syn. The original propyl and OH are trans. The two possible faces give an enantiomer pair.',true)
+      }
+    ]),
+    unit('hydrogenation','Hydrogenation across C=C',['slides','lessons','sheet2','table'],[
+      {
+        id:'ch8-hydrogenation-surface',title:'Add two H atoms from the metal surface',
+        rule:'H₂ with Pd, Pt or Ni adds one H to each alkene carbon, from the same face.',
+        why:'The metal surface holds the alkene and the hydrogen near each other. Both H atoms approach the same side of the double bond.',
+        watch:'Existing groups stay attached. If both ends become CH₂ or another achiral site, the product may need no wedge or dash.',
+        worked:worked('CC1=CCCCC1','H₂, Pd',['CC1CCCCC1'],[
+          'Replace C=C with C–C.',
+          'Each former alkene carbon gains an H.',
+          'The product is methylcyclohexane. Its two ring paths from the labeled center are identical.'
+        ]),
+        checks:[
+          check('ch8-h2-product','Select the product formed at the double bond.', 'CC=CC(C)C','H₂, Pt',[
+            graph('CCCCC(C)C','That drawing adds a carbon. The organic carbon count stays the same.'),
+            graph('CC(O)CC(C)C','There is no oxygen source in this reagent set.'),
+            graph('CCCC(C)C','Correct. The chain is the same, with a single bond at the former C=C.')
+          ],2),
+          check('ch8-h2-faced','Which relationship describes the two newly added H atoms?', 'CC1=CC(C)CC1','H₂, Pd',[
+            choice('Same face, syn','Correct. The metal surface supplies both H atoms from the same face.'),
+            choice('Opposite faces, anti','Hydrogenation is syn. Opposite face is typical for halonium-ion opening.'),
+            choice('Markovnikov, because one H prefers the more substituted carbon','The two incoming atoms are both H. There is no placement choice.')
+          ],0)
+        ],
+        transfer:draw('Draw the hydrogenation product. Report connectivity only.', 'CC1=CCCC1','H₂, Ni',['CC1CCCC1'],'Only C=C changes. Each former alkene carbon receives one H.')
+      }
+    ]),
+    unit('halogenation','Halogenation and halohydrins',['slides','lessons','table','sheet2'],[
+      {
+        id:'ch8-halogen-bridge',title:'Draw opposite faces through a bromonium bridge',
+        rule:'Br₂ in an inert medium puts one Br on each alkene carbon. The pair adds anti.',
+        why:'A bridged bromonium ion blocks one face. Br⁻ attacks a bridged carbon from the other face and opens the bridge.',
+        watch:'The bridge is one three-membered ion. Avoid drawing an isolated carbocation or predicting a shift.',
+        worked:worked('C1=CCCC1','Br₂ in an inert solvent',['Br[C@H]1CCC[C@@H]1Br','Br[C@@H]1CCC[C@H]1Br'],[
+          'The alkene forms a bromonium ion and Br⁻.',
+          'Br⁻ approaches opposite the bridge.',
+          'The trans vicinal dibromides are enantiomers.'
+        ]),
+        checks:[
+          check('ch8-halogen-ion','Which intermediate accounts for opposite-face addition?', 'CC=CC','Br₂ in an inert solvent',[
+            choice('A freely rotating open carbocation','The anti relationship comes from a bridge that blocks one face.'),
+            choice('A three-membered bromonium ion','Correct. One Br bridges both former alkene carbons. Bromide opens it from behind.'),
+            choice('A mercury-containing ion','That intermediate belongs to the oxymercuration reagent set.')
+          ],1),
+          check('ch8-halogen-cis', 'Which complete stereoisomer set comes from anti addition to the shown cis alkene?', 'C/C=C\\C','Br₂ in an inert solvent',[
+            set(['C[C@H](Br)[C@H](Br)C'],'This is the meso dibromide. The cis starting alkene gives the enantiomer pair by anti addition.'),
+            set(['C[C@H](Br)[C@@H](Br)C','C[C@@H](Br)[C@H](Br)C'],'Correct. The two attacks from opposite faces give the 2R,3R and 2S,3S dibromides.'),
+            set(['C[C@H](Br)[C@@H](Br)C'],'This member is one correct structure. Include its enantiomer for the complete set.')
+          ],1)
+        ],
+        transfer:draw('Draw every different organic stereoisomer from anti addition. Represent the complete set.', 'C/C=C/C','Br₂ in an inert solvent',['C[C@H](Br)[C@H](Br)C'],'Anti addition to trans-but-2-ene gives the single meso 2,3-dibromobutane, with opposite absolute configurations at the two equivalent stereocenters.',true)
+      },
+      {
+        id:'ch8-halohydrin',title:'Let water open the bridge',
+        rule:'Br₂ in water adds Br and OH. OH goes to the more substituted end and Br goes to the other end. They add anti.',
+        why:'Water attacks from the unblocked face. The more substituted bridged carbon carries more partial positive character.',
+        watch:'Water attack first gives positively charged oxygen. A deprotonation step makes the neutral OH group.',
+        worked:worked('C=C(C)C','Br₂, H₂O',['BrCC(O)(C)C'],[
+          'Draw the bromonium bridge across the two alkene carbons.',
+          'Water attacks the more substituted carbon from behind. Br remains at the terminal carbon.',
+          'Remove a proton from the attached water to give the neutral halohydrin.'
+        ]),
+        checks:[
+          check('ch8-halohydrin-placement','Which connectivity gives the expected bromohydrin?', 'C=CCCC','Br₂, H₂O. Report connectivity only.',[
+            graph('OCC(Br)CCC','This puts OH on the terminal carbon. In water, the bromonium opens mainly at the more substituted carbon.'),
+            graph('BrCC(Br)CCC','This is a dibromide. Water is present and supplies the OH group.'),
+            graph('BrCC(O)CCC','Correct. OH goes to C2 and Br stays at the terminal carbon.')
+          ],2),
+          check('ch8-halohydrin-attacker','Which particle opens the bromonium bridge to make a halohydrin in this reaction?', 'CC1=CCCCC1','Br₂, H₂O',[
+            choice('Neutral H₂O','Correct. Water attacks through a lone pair, and loses a proton after it bonds.'),
+            choice('OH⁻','The reagent is water. The usual halohydrin mechanism has neutral water attacking.'),
+            choice('Br₂','Br₂ helped form the bridge. Water opens it in this pathway.')
+          ],0)
+        ],
+        transfer:draw('Draw the bromohydrin product. Report connectivity only.', 'C=CC(C)C','Br₂, H₂O',['BrCC(O)C(C)C'],'The original internal alkene carbon receives OH. Br stays on the terminal alkene carbon. Backside opening gives anti addition.')
+      }
+    ]),
+    unit('syn-oh','Install neighboring OH groups on the same face',['slides','lessons','table','sheet3'],[
+      {
+        id:'ch8-syn-diol',title:'Choose syn dihydroxylation',
+        rule:'1. OsO₄  2. NaHSO₃, H₂O puts OH on both former alkene carbons from the same face.',
+        why:'The alkene makes a cyclic intermediate. Both oxygens are attached from one face before the workup releases the diol.',
+        watch:'Cold, dilute KMnO₄ under basic conditions is another syn-diol route. The condition matters because vigorous permanganate can cleave the double bond.',
+        worked:worked('C1=CCCCC1','1. OsO₄  2. NaHSO₃, H₂O',['O[C@H]1CCCC[C@H]1O'],[
+          'Place an OH group on each former alkene carbon.',
+          'Show them on the same face of the ring.',
+          'The cis diol is meso for this symmetric substrate.'
+        ]),
+        checks:[
+          check('ch8-syn-conditions','Which reagent set makes a syn diol under the stated conditions?', 'C=CCCC','Choose a reagent set.',[
+            choice('1. mCPBA  2. H₃O⁺','This gives anti addition overall by opening an epoxide.'),
+            choice('Cold, dilute KMnO₄, OH⁻','Correct. Mild permanganate gives the syn diol.'),
+            choice('1. O₃  2. DMS','Ozonolysis splits the C=C into two carbonyl groups.')
+          ],1),
+          check('ch8-syn-cis-butene','Which complete stereoisomer set comes from syn addition to this cis alkene?', 'C/C=C\\C','1. OsO₄  2. NaHSO₃, H₂O',[
+            set(['C[C@H](O)[C@@H](O)C','C[C@@H](O)[C@H](O)C'],'This enantiomer pair is the outcome for syn addition to the trans starting alkene.'),
+            set(['C[C@@H](O)[C@@H](O)C'],'Correct. Same-face attack on cis-but-2-ene gives the single meso diol.')
+          ],1)
+        ],
+        transfer:draw('Draw the complete set of distinct organic stereoisomers.', 'C/C=C/C','1. OsO₄  2. NaHSO₃, H₂O',['C[C@H](O)[C@@H](O)C','C[C@@H](O)[C@H](O)C'],'Syn addition to trans-but-2-ene gives the 2R,3R and 2S,3S diols. Both faces are available.',true)
+      }
+    ]),
+    unit('epoxide-anti-oh','Form and open epoxides',['slides','lessons','table','sheet3'],[
+      {
+        id:'ch8-epoxide-formation',title:'Preserve the alkene’s relative geometry',
+        rule:'mCPBA transfers one oxygen onto both alkene carbons, forming a three-membered epoxide ring.',
+        why:'Both C–O bonds form in one concerted event. The groups already attached to the alkene keep their relative arrangement.',
+        watch:'With two comparable groups across the double bond, cis stays cis and trans stays trans. Track the actual substituents when their priorities differ.',
+        worked:worked('C/C=C\\C','mCPBA',['C[C@H]1O[C@H]1C'],[
+          'Keep both former alkene carbons connected.',
+          'Bridge them with an O. The methyl groups remain cis.',
+          'For this symmetric cis alkene, the epoxide is meso.'
+        ]),
+        checks:[
+          check('ch8-epoxide-shape','Which structure shows the expected product connectivity?', 'C=C(C)C','mCPBA',[
+            graph('OCC(O)(C)C','This structure is a diol. One oxygen bridges both former alkene carbons in the first step.'),
+            graph('CC1(C)CO1','Correct. The ring contains O and two carbons. The two methyl groups are unchanged.'),
+            graph('CC(C)C=O','A peroxyacid transfers one oxygen across C=C to give an epoxide here.')
+          ],1),
+          check('ch8-epoxide-orientation','What happens to the two methyl groups in epoxidation of the shown alkene?', 'C/C=C/C','mCPBA',[
+            choice('They remain on opposite faces of the epoxide ring.','Correct. The concerted oxygen transfer preserves their trans relationship.'),
+            choice('They become cis after the oxygen bridges.','One oxygen joins both carbons in one event, preserving the relationship of the original methyl groups.')
+          ],0)
+        ],
+        transfer:draw('Draw the complete stereoisomer set expected from the achiral alkene and reagent.', 'C/C=C/C','mCPBA',['C[C@H]1O[C@@H]1C','C[C@@H]1O[C@H]1C'],'The methyl groups remain trans. Attacking either face gives a pair of enantiomeric epoxides.',true)
+      },
+      {
+        id:'ch8-epoxide-halo',title:'Close a halohydrin by intramolecular SN2',
+        rule:'A strong base makes an alkoxide from the alcohol. Its oxygen attacks the neighboring carbon that holds Br.',
+        why:'Backside attack displaces Br⁻. The two neighboring carbons and the oxygen now form a ring.',
+        watch:'Break the O–H bond during the first step. The C–Br bond breaks during ring closure.',
+        worked:worked('BrCC(O)(C)C','NaH',['CC1(C)CO1'],[
+          'Hydride takes the proton from OH to give H₂ and an alkoxide.',
+          'The oxygen lone pair attacks the neighboring CH₂ bonded to Br.',
+          'The C–Br electrons leave with Br, forming the epoxide.'
+        ]),
+        checks:[
+          check('ch8-epoxide-halo-first','What does NaH do first to the shown halohydrin?', 'BrCC(O)CC','NaH',[
+            choice('Removes the O–H proton.','Correct. Removing that proton gives the alkoxide needed for ring closure.'),
+            choice('Provides the oxygen in the epoxide.','The oxygen is already present in the halohydrin.'),
+            choice('Displaces Br to make a new C–H bond.','Under this course reaction, hydride first acts as a strong base at O–H.')
+          ],0)
+        ],
+        transfer:draw('Draw the ring-closure product. Report connectivity only.', 'BrCC(O)CCC','NaH',['CCCC1CO1'],'The existing oxygen closes onto the neighboring carbon holding Br to make the three-membered epoxide.')
+      },
+      {
+        id:'ch8-anti-diol',title:'Use backside epoxide opening for an anti diol',
+        rule:'1. mCPBA  2. H₃O⁺ gives a diol with an opposite-face relationship.',
+        why:'First protonate the epoxide oxygen. Neutral water attacks from behind at a ring carbon, opening the strained ring. Remove a proton to complete the second OH.',
+        watch:'Under acidic aqueous conditions, water performs the attack. An alkoxide or hydroxide is a different set of conditions.',
+        worked:worked('C1=CCCC1','1. mCPBA  2. H₃O⁺',['O[C@H]1CCC[C@@H]1O','O[C@@H]1CCC[C@H]1O'],[
+          'Make an epoxide from the alkene without changing the carbon skeleton.',
+          'Protonate the epoxide, then open from the opposite face with water.',
+          'Deprotonate to produce the trans diol pair.'
+        ]),
+        checks:[
+          check('ch8-anti-diol-order','Which order gives a trans diol from this alkene?', 'C1=CCCCC1','Choose the reagent sequence.',[
+            choice('1. OsO₄  2. NaHSO₃, H₂O','This installs the two OH groups on the same face.'),
+            choice('1. mCPBA  2. H₃O⁺','Correct. Opposite-face opening of the epoxide makes the anti diol.'),
+            choice('H₃O⁺ alone','An alkene plus aqueous acid adds H and OH, so it gives one OH.')
+          ],1),
+          check('ch8-anti-diol-charge','What species attacks the protonated epoxide under aqueous acid?', 'CC1(C)CO1','H₃O⁺',[
+            choice('Neutral H₂O','Correct. Its O gains a third bond. Then a base removes H to give the neutral diol.'),
+            choice('OH⁻','Acid activates the epoxide, and neutral water attacks under these conditions.'),
+            choice('An alkene pi bond','The epoxide ring is already past the alkene stage. Water opens it.')
+          ],0)
+        ],
+        transfer:draw('Draw every distinct organic stereoisomer of the diol.', 'C1=CCCCC1','1. mCPBA  2. H₃O⁺',['O[C@H]1CCCC[C@@H]1O','O[C@@H]1CCCC[C@H]1O'],'Both final OH groups sit on neighboring ring carbons. They are trans. The two forms are enantiomers.',true)
+      },
+      {
+        id:'ch8-epoxide-methanol',title:'Track which oxygen ends up where',
+        rule:'In MeOH and acid, protonate the epoxide. Methanol generally attacks the more substituted ring carbon from the back.',
+        why:'Acid activates the epoxide. The attacking methanol brings its methyl group along. The original epoxide O stays on the other carbon and becomes OH.',
+        watch:'After attack the attached methanol oxygen is protonated. Show the final deprotonation to get neutral OCH₃.',
+        worked:worked('CC1(C)CO1','MeOH, H⁺',['COC(C)(C)CO'],[
+          'Protonate the epoxide oxygen.',
+          'MeOH attacks the more substituted ring carbon and breaks that C–O bond.',
+          'After removing H from the attached methanol group, the product has OCH₃ and OH on adjacent carbons.'
+        ]),
+        checks:[
+          check('ch8-epoxide-methanol-group','Which functional groups are in the final neutral product under these conditions?', 'CC1CO1','MeOH, H⁺',[
+            choice('Two OH groups','That comes from opening with water. Here the attacking oxygen brings a methyl group.'),
+            choice('Two OCH₃ groups','The original epoxide oxygen becomes OH. Only the attacking methanol contributes OCH₃.'),
+            choice('One OH and one OCH₃','Correct. The original ring oxygen becomes OH and the incoming methanol becomes OCH₃.')
+          ],2)
+        ],
+        transfer:draw('Draw the final neutral product after the acid opening. Report connectivity only.', 'CCC1(C)CO1','MeOH, H⁺',['COC(C)(CO)CC'],'The incoming methanol oxygen attaches to the more substituted ring carbon. The other carbon keeps the original oxygen as OH.')
+      }
+    ]),
+    unit('ozonolysis','Cut a double bond and track both carbons',['slides','lessons','table','sheet3'],[
+      {
+        id:'ch8-o3-reductive',title:'Turn each alkene carbon into a carbonyl',
+        rule:'O₃ followed by DMS or Zn workup cuts C=C. Each original alkene carbon gets its own C=O.',
+        why:'The carbonyl type comes from the groups on that alkene carbon. A carbon with a hydrogen gives an aldehyde. Two carbon groups give a ketone.',
+        watch:'A terminal CH₂ gives formaldehyde. Count both original alkene carbons in the products.',
+        worked:worked('CC=C(C)C','1. O₃  2. (CH₃)₂S',['CC=O','CC(C)=O'],[
+          'Separate the two carbons at C=C and keep everything else attached.',
+          'The side that retains H becomes acetaldehyde.',
+          'The other side retains two methyl groups and becomes acetone.'
+        ]),
+        checks:[
+          check('ch8-o3-bit','What happens to the carbon on the terminal =CH₂?', 'C=CCC','1. O₃  2. (CH₃)₂S',[
+            choice('It disappears from the carbon count.','An alkene carbon always accounts for a carbonyl carbon in reductive ozonolysis.'),
+            choice('It produces formaldehyde, H₂C=O.','Correct. Retaining two H atoms gives formaldehyde.'),
+            choice('It becomes the carbonyl carbon of a ketone.','A ketone carbonyl carbon holds two carbon groups. This carbon starts with two H atoms.')
+          ],1),
+          check('ch8-o3-ring','How many organic molecules does one cyclopentene give after this workup?', 'C1=CCCC1','1. O₃  2. (CH₃)₂S',[
+            choice('One molecule with two aldehyde ends.','Correct. The chain connecting the two alkene carbons stays intact when the ring opens.'),
+            choice('Two molecules, each with one aldehyde.','The unbroken bonds around the ring still connect the two new carbonyl ends.'),
+            choice('One molecule with a retained five-membered ring.','Cleaving its alkene bond opens the ring.')
+          ],0)
+        ],
+        transfer:draw('Draw all organic products. Include even the smallest fragment.', 'C=CCCCC','1. O₃  2. (CH₃)₂S',['C=O','CCCCC=O'],'The terminal carbon gives formaldehyde. The internal carbon retains its H and four-carbon chain, giving pentanal.')
+      },
+      {
+        id:'ch8-o3-oxidative',title:'Read the workup before choosing aldehyde or acid',
+        rule:'With an oxidative O₃ workup using H₂O₂, an internal aldehyde fragment is oxidized to a carboxylic acid. Ketone fragments remain ketones.',
+        why:'The C=C first makes carbonyl fragments. Peroxide further oxidizes an aldehyde but leaves the matched ketone intact in the standard problems.',
+        watch:'In the course table, a terminal =CH₂ carbon goes to CO₂ under oxidative cleavage. Reductive workup instead gives formaldehyde from that carbon.',
+        worked:worked('CC=C(C)C','1. O₃  2. H₂O₂, NaOH  3. H₃O⁺',['CC(=O)O','CC(C)=O'],[
+          'Track the aldehyde and ketone fragments that correspond to the original alkene carbons.',
+          'The aldehyde oxidizes to acetic acid.',
+          'Acetone remains a ketone.'
+        ]),
+        checks:[
+          check('ch8-o3-workup','Which pair forms from this internal alkene with oxidative workup?', 'CCC=C(C)C','1. O₃  2. H₂O₂, NaOH  3. H₃O⁺',[
+            set(['CCC=O','CC(C)=O'],'This is what reductive workup gives. Peroxide oxidizes the aldehyde to propanoic acid.'),
+            set(['CCC(=O)O','CC(C)=O'],'Correct. One aldehyde fragment is further oxidized. The ketone stays acetone.'),
+            set(['CCC(=O)O','CC(=O)O'],'The ketone fragment remains intact in this standard transformation.')
+          ],1)
+        ],
+        transfer:draw('Draw the full organic product after the ring opens.', 'CC1=CCCCC1','1. O₃  2. H₂O₂, NaOH  3. H₃O⁺',['CC(=O)CCCCC(=O)O'],'Cleaving the ring creates one chain. The methyl-bearing alkene carbon gives a ketone. The carbon bearing H ends as a carboxylic acid.')
+      },
+      {
+        id:'ch8-mno4-conditions',title:'Temperature changes the permanganate operation',
+        rule:'Cold, dilute alkaline KMnO₄ adds OH/OH syn. Warm alkaline KMnO₄ followed by acid cuts the alkene.',
+        why:'The stronger oxidation conditions carry an initial diol farther to cleavage. An internal alkene carbon bearing H ultimately gives a carboxylic acid. A side with two carbon groups gives a ketone.',
+        watch:'A terminal =CH₂ gives CO₂ in the course’s warm oxidative-cleavage model. Include it when the question expressly asks for it.',
+        worked:worked('CC=CC','1. KMnO₄, NaOH, warm  2. H₃O⁺',['CC(=O)O','CC(=O)O'],[
+          'Both original alkene carbons have H and CH₃.',
+          'Cut the connecting bond. Each side becomes a carboxylic acid.',
+          'The fragments are identical. One alkene molecule gives two acetic acid molecules.'
+        ]),
+        checks:[
+          check('ch8-mno4-terminal','What is the terminal =CH₂ carbon’s final product under these conditions?', 'C=CCCC','1. KMnO₄, NaOH, warm  2. H₃O⁺',[
+            choice('Formaldehyde','That would be the corresponding product from reductive ozonolysis.'),
+            choice('Carbon dioxide','Correct. In the course model, the terminal carbon is fully oxidized under warm cleavage conditions.'),
+            choice('A terminal OH in an intact alkane chain','Cold dilute permanganate gives an intact syn diol. Here the conditions are warm and the bond is cleaved.')
+          ],1)
+        ],
+        transfer:draw('Draw both organic cleavage fragments.', 'CCC=C(C)CC','1. KMnO₄, NaOH, warm  2. H₃O⁺',['CCC(=O)O','CCC(C)=O'],'The carbon bearing H yields propanoic acid. The alkene carbon with two carbon substituents gives butan-2-one.')
+      }
+    ]),
+    unit('products','Predict products when the name is missing',['objectives','table','hw8a','hw8b'],[
+      {
+        id:'ch8-products-mixed',title:'Identify the reagent family before drawing',
+        rule:'Translate the full reagent line into a specific operation before moving bonds.',
+        why:'Small condition changes switch products. Br₂ alone gives Br/Br. Water changes the opening nucleophile to H₂O and gives Br/OH.',
+        watch:'For a multi-reagent operation, copy its order. Once the carbon skeleton is right, check the placement and face relationship.',
+        worked:worked('C=CCC','Br₂, H₂O',['BrCC(O)CC'],[
+          'Br₂ makes the bromonium ion.',
+          'Water indicates a halohydrin. OH goes at the more substituted carbon.',
+          'Br remains at the terminal carbon. This view checks connectivity.'
+        ]),
+        checks:[
+          check('ch8-products-classify','Which operation matches the complete line on the arrow?', 'CC1=CCCCC1','1. O₃  2. (CH₃)₂S',[
+            choice('Cut C=C and form a carbonyl at each original alkene carbon.','Correct. Reductive ozonolysis gives the aldehyde and ketone groups without oxidizing the aldehyde.'),
+            choice('Add two OH groups from the same face.','The syn diol uses OsO₄ or cold, dilute permanganate. O₃ cleaves this bond.'),
+            choice('Place OH on the more substituted carbon while retaining the ring.','This reagent cleaves the C=C in the ring and changes the skeleton shape.')
+          ],0)
+        ],
+        transfer:draw('Draw the complete product with all organic fragments present.', 'CCC=C(C)CC','1. O₃  2. (CH₃)₂S',['CCC=O','CCC(C)=O'],'Ozonolysis gives propanal from the H-bearing side and butan-2-one from the other side.')
+      },
+      {
+        id:'ch8-diol-periodate',title:'Worksheet extension · Cleave a vicinal diol',
+        rule:'HIO₄ cleaves between the two OH-bearing carbons of a suitable vicinal diol. Each of those carbons becomes a carbonyl carbon.',
+        why:'The two adjacent oxygens can bind periodate together. The bond between their carbons then breaks.',
+        watch:'This practice uses flexible acyclic substrates with OH groups on adjacent carbons.',
+        worked:worked('OCC(O)(C)C','HIO₄, H₂O',['C=O','CC(C)=O'],[
+          'Locate the two adjacent carbons bearing OH.',
+          'Break the single bond between them. Each OH-bearing carbon becomes C=O.',
+          'The CH₂OH carbon gives formaldehyde. The other carbon gives acetone.'
+        ]),
+        checks:[
+          check('ch8-periodate-site','Which bond is cut in this open-chain diol?', 'CC(O)C(O)CC','HIO₄, H₂O',[
+            choice('The bond between the two carbons bearing OH.','Correct. Both of those carbons become carbonyl carbons.'),
+            choice('The bond to the farthest terminal methyl.','Identify the bond linking the two OH-bearing carbons.'),
+            choice('Only an O–H bond.','The carbon skeleton splits at the adjacent OH-bearing sites.')
+          ],0)
+        ],
+        transfer:draw('Draw every organic fragment after periodate cleavage.', 'CCC(O)C(O)CCC','HIO₄, H₂O',['CCC=O','CCCC=O'],'The OH-bearing carbons each retain H after C–C cleavage. The two fragments are propanal and butanal.')
+      },
+      {
+        id:'ch8-cyclopropanation',title:'Worksheet extension · Add a carbon bridge',
+        rule:'CH₂I₂ with Zn(Cu) installs a CH₂ bridge. CHCl₃ with KOH installs a CCl₂ bridge. Each gives a three-carbon ring.',
+        why:'The incoming carbon forms bonds to both former alkene carbons. Their bond becomes single, and the new three-membered ring preserves the starting relative substituent arrangement.',
+        watch:'Compare this with epoxidation. Count the three ring atoms to see whether the incoming bridge is C or O.',
+        worked:worked('C=C(C)C','CH₂I₂, Zn(Cu)',['CC1(C)CC1'],[
+          'Mark the two original alkene carbons.',
+          'Place an additional CH₂ between them and keep their original connection as a single bond.',
+          'The product is 1,1-dimethylcyclopropane.'
+        ]),
+        checks:[
+          check('ch8-cyclopropanation-bridge','Which group makes the extra ring carbon under these conditions?', 'CC=CC','CHCl₃, KOH',[
+            choice('CH₂','CH₂I₂, Zn(Cu) delivers CH₂. The chloroform route delivers a chlorinated carbon.'),
+            choice('CCl₂','Correct. The dichlorocarbene carbon becomes the ring carbon with two Cl atoms.'),
+            choice('O','mCPBA transfers O. With this route, the ring is made of three carbon atoms.')
+          ],1)
+        ],
+        transfer:draw('Draw the product’s connectivity, including the extra carbon and both chlorines.', 'C=CCC','CHCl₃, KOH',['CCC1CC1(Cl)Cl'],'The two original alkene carbons join the newly installed CCl₂ bridge. The alkene’s ethyl substituent remains attached.')
+      }
+    ]),
+    unit('synthesis','Choose reagents by working backward',['objectives','slides','table','sheet3','hw8b'],[
+      {
+        id:'ch8-synthesis-target',title:'Trace a target back to its starting alkene',
+        rule:'Circle the two carbons that changed in the target. Compare the incoming groups, their positions and their faces.',
+        why:'A target with one OH may require a Markovnikov or anti-Markovnikov route. The neighboring carbon and possible shifts decide which conditions fit.',
+        watch:'In a multi-step synthesis, check the intermediate you expect after each arrow. Every step needs to fit the structure it receives.',
+        worked:worked('C=CC(C)(C)C','Target: unrearranged terminal alcohol',['OCCC(C)(C)C'],[
+          'Find the OH at the terminal carbon that used to participate in C=C.',
+          'That position calls for anti-Markovnikov hydration.',
+          'Choose 1. BH₃, THF  2. H₂O₂, OH⁻. The product retains the same carbon skeleton.'
+        ]),
+        checks:[
+          check('ch8-synthesis-diol','Which sequence gives the trans diol on the ring?', 'C1=CCCCC1','Target: trans-cyclohexane-1,2-diol.',[
+            choice('1. mCPBA  2. H₃O⁺','Correct. Form an epoxide and open it from behind to put OH groups on opposite faces.'),
+            choice('1. OsO₄  2. NaHSO₃, H₂O','This adds two OH groups syn and produces the cis diol.'),
+            choice('1. BH₃, THF  2. H₂O₂, OH⁻','Hydroboration adds H and OH. The target has two new OH groups.')
+          ],0),
+          check('ch8-synthesis-ox','Which workup preserves an aldehyde obtained from an internal alkene?', 'CCC=CC','O₃ followed by one of the options below.',[
+            choice('H₂O₂','Peroxide can oxidize that aldehyde to its carboxylic acid.'),
+            choice('(CH₃)₂S','Correct. This reductive workup preserves the aldehyde.'),
+            choice('Cold KMnO₄, OH⁻','This reagent belongs to a different alkene transformation. Choose a reductive ozone workup.')
+          ],1)
+        ],
+        transfer:paper('Give a two-step route to the epoxide. In box 1 draw the organic intermediate. In box 2 draw the final epoxide.', 'C=CC(C)C','Target: the epoxide on the original double bond, via a halohydrin.', ['BrCC(O)C(C)C','CC(C)C1CO1'],'1. Br₂, H₂O makes BrCH₂–CH(OH)–CH(CH₃)₂, with the Br/OH anti opening relationship. 2. NaH deprotonates the alcohol, then the alkoxide closes onto the CH₂ holding Br. The final epoxide is racemic under achiral conditions.')
+      },
+      {
+        id:'ch8-synthesis-rejoin',title:'Reconstruct an alkene from its cleavage fragments',
+        rule:'Remove the two carbonyl oxygens and reconnect the two original carbonyl carbons as C=C.',
+        why:'Reductive ozonolysis cuts the original double-bond connection. The substituents that were on each alkene carbon can be read from the corresponding fragment.',
+        watch:'The two separate fragments do not preserve information about the parent alkene’s E/Z configuration.',
+        worked:worked('CCC=C(C)C','1. O₃  2. (CH₃)₂S',['CCC=O','CC(C)=O'],[
+          'Start with propanal and acetone. Locate their two C=O carbons.',
+          'Reconnect those carbons by C=C, keeping H and ethyl on one end and two methyl groups on the other.',
+          'The reconstructed skeleton is 2-methylpent-2-ene.'
+        ]),
+        checks:[
+          check('ch8-synthesis-ozone-stereo','Two different aldehydes are obtained from this cleavage. What does the cleavage alone tell you about the original alkene’s geometry?', 'CCC=CC','1. O₃  2. (CH₃)₂S',[
+            choice('It fixes the starting alkene as E.','The original sides of the double bond are separated during cleavage. The fragments do not show E/Z.'),
+            choice('It fixes the starting alkene as Z.','The cleavage fragments account for substituents. E/Z is not encoded in their separate structures.'),
+            choice('The original alkene could be E or Z.','Correct. Both geometric isomers give the same aldehyde fragments.')
+          ],2)
+        ],
+        transfer:paper('Draw the alkene that gives ethanal and butan-2-one on reductive ozonolysis. State whether cleavage fixes E/Z.',null,'Products: ethanal and butan-2-one. Workup: 1. O₃  2. (CH₃)₂S.',['CC=C(C)CC'],'Join the two C=O carbons to give 3-methylpent-2-ene. Both ends are E/Z eligible. Cleavage alone does not establish E or Z.')
+      }
+    ])
+  ];
+
+  const challenges = [
+    {
+      id:'ch8-full-ionic-01',title:'Follow a methyl-shift pathway',
+      ...draw('Draw the organic product from the pathway in which an adjacent methyl group shifts. Explain where the first carbocation forms and which carbon ends up holding Br. Connectivity is sufficient.', 'C=CC(C)(C)CC','HBr',['CC(C)C(Br)(C)CC'],'Protonation gives a secondary carbocation. The specified methyl shift gives the tertiary carbocation that captures Br. An ethyl shift is another possible pathway for this substrate.')
+    },
+    {
+      id:'ch8-full-cyclic-02',title:'Opposite faces on a substituted ring',
+      ...draw('Draw the complete stereoisomer set for the bromohydrin. Explain which carbon receives OH and why the groups are anti.', 'CCC1=CCCCC1','Br₂, H₂O',['CC[C@]1(O)CCCC[C@@H]1Br','CC[C@@]1(O)CCCC[C@H]1Br'],'Water attacks the more substituted, ethyl-bearing carbon of the bromonium from behind. Br remains on the adjacent ring carbon. Both faces produce one member of the trans Br/OH pair.',true)
+    },
+    {
+      id:'ch8-full-cleavage-03',title:'Track both ends after ring cleavage',
+      ...draw('Draw every organic product. Explain whether opening the ring gives one molecule or two and how you chose each carbonyl type.', 'CCC1=CCCC1','1. O₃  2. (CH₃)₂S',['CCC(=O)CCCC=O'],'The H-bearing alkene carbon becomes an aldehyde. The ethyl-bearing carbon becomes a ketone. The uncut ring bonds still connect the two carbonyl ends.')
+    },
+    {
+      id:'ch8-full-synthesis-04',title:'Choose a route to the retained skeleton',
+      ...paper('Give reagents for the unrearranged Markovnikov alcohol. Draw the product, show which original alkene carbon holds OH, and explain why a different Markovnikov route would be less suitable.', 'C=CC(C)(C)CC','Desired outcome: Markovnikov OH without changing the carbon skeleton.',['CC(O)C(C)(C)CC'],'1. Hg(OAc)₂, H₂O  2. NaBH₄ gives OH on the internal former alkene carbon. Aqueous acid forms an adjacent free carbocation that can rearrange. Hydroboration instead gives the terminal OH.')
+    }
+  ];
+
+  root.CHEM231_CH8_CONTENT = {chapter:8,sources,units,challenges};
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* Private practice. Original teaching and question wording. */
+window.CHEM231_CH9_CONTENT = {
+  chapter: 9,
+  scope: "Textbook practice on alkynes.",
+  sources: { klein: { label: "Klein, Organic Chemistry, Chapter 9", url: "https://www.wiley.com/en-ca/organic-chemistry-5th-edition-p-9781394189502" } },
+  units: [
+    {
+      id: "ch9-structure", title: "9.1 · See the triple bond", sourceIds: ["klein"],
+      lessons: [{
+        id: "ch9-terminal", title: "Find the end that can lose H",
+        rule: "Look at each carbon of C≡C. A triple-bond carbon at the end of a neutral hydrocarbon chain carries H. That makes the alkyne terminal.",
+        why: "Each triple-bond carbon is sp hybridized. Its two directions are in a straight line. The triple bond contains one sigma bond and two pi bonds.",
+        watch: "A line extending from a triple-bond carbon to another carbon means that end already has its fourth bond. The hydrogens on the next carbon are not terminal alkyne hydrogens.",
+        worked: {
+          start: "C#CCC", products: [], reagents: "",
+          steps: ["Find the three parallel lines in but-1-yne.", "One end of this triple bond stops without another carbon beyond it, so that carbon bears H.", "The other end continues into a two-carbon chain. This is a terminal alkyne."]
+        },
+        checks: [
+          {id: "ch9-terminal-choice", prompt: "Which structure has an H directly bonded to a triple-bond carbon?", answer: 1,
+            choices: [
+              {text: "Candidate A", smiles: "CC#CCC", feedback: "Both triple-bond carbons continue into a carbon chain. Neither bears H."},
+              {text: "Candidate B", smiles: "C#CC(C)C", feedback: "The C≡C reaches the end of the skeleton. The terminal triple-bond carbon bears one H."},
+              {text: "Candidate C", smiles: "CC#CC(C)C", feedback: "The methyl group on one side and the branched group on the other make this internal."}
+            ]},
+          {id: "ch9-triple-orbitals", start: "CC#CC", prompt: "What is the bond inventory for the C≡C shown?", answer: 2,
+            choices: [
+              {text: "Three sigma bonds", feedback: "Only one bond forms by head-on overlap along the internuclear axis."},
+              {text: "Two sigma bonds and one pi bond", feedback: "Each additional bond after the first uses sideways overlap."},
+              {text: "One sigma and two pi bonds", feedback: "One bond lies along the carbon axis and two come from perpendicular sets of unhybridized p orbitals."}
+            ]}
+        ]
+      }]
+    },
+    {
+      id: "ch9-naming", title: "9.2 · Name an alkyne", sourceIds: ["klein"],
+      lessons: [{
+        id: "ch9-naming-locant", title: "Number the triple bond first",
+        rule: "Choose the longest chain that includes both triple-bond carbons. Number from the end that gives the triple bond the smaller number.",
+        why: "Use the lower number of the two triple-bond carbons as the locant. The suffix -yne signals a triple bond.",
+        watch: "The nearest branch does not decide where to start numbering when one direction clearly gives the only triple bond a smaller number.",
+        worked: {
+          start: "CC#CC(C)CC", products: [], reagents: "",
+          steps: ["The longest chain containing both triple-bond carbons has six carbons.", "Counting from the nearer end places the triple bond between C2 and C3.", "The branch is a methyl on C4. Name it 4-methylhex-2-yne (4-methyl-2-hexyne)."]
+        },
+        checks: [{
+          id: "ch9-name-triple-first", start: "C#CCC(C)CC", prompt: "Choose the name of the structure shown.", answer: 2,
+          choices: [
+            {text: "3-methylhex-5-yne", feedback: "That numbering starts near the branch. Start from the triple-bond end."},
+            {text: "4-methylhex-2-yne", feedback: "The triple bond starts at the very first carbon, so it has locant 1."},
+            {text: "4-methylhex-1-yne", feedback: "The parent chain has six carbons, triple bond at 1, methyl at 4."}
+          ]
+        }],
+        transfer: {
+          prompt: "Draw 5-methylhept-2-yne.", expected: ["CC#CCC(C)CC"], requiredStereo: false,
+          reason: "Draw the seven-carbon chain with C2≡C3, then attach a one-carbon methyl branch at C5."
+        }
+      }]
+    },
+    {
+      id: "ch9-acidity", title: "9.3 · Terminal alkyne acidity", sourceIds: ["klein"],
+      lessons: [
+        {
+          id: "ch9-acetylide-formation", title: "Put the minus sign where H left",
+          rule: "A strong base removes H from a terminal alkyne. The electrons from that C–H bond stay on the terminal carbon.",
+          why: "The alkyne conjugate base is called an acetylide or alkynide ion. An sp orbital has more s character and holds electron density closer to the nucleus than an sp² or sp³ orbital.",
+          watch: "Keep the three lines of the C≡C bond and put the negative charge on the carbon that lost H.",
+          worked: {
+            start: "C#CC", products: ["[C-]#CC"], reagents: "NaNH₂",
+            steps: ["Find the H on the end of propyne.", "A lone pair on NH₂⁻ takes that proton.", "The C–H bond pair stays on that carbon. The organic product is the propynide ion."]
+          },
+          checks: [{
+            id: "ch9-acetylide-structure", start: "C#CC(C)C", reagents: "NaNH₂", prompt: "Choose the organic ion after deprotonation.", answer: 0,
+            choices: [
+              {text: "Candidate A", smiles: "[C-]#CC(C)C", feedback: "Correct charge at the triple-bond end. The C≡C stays intact."},
+              {text: "Candidate B", smiles: "C#C[C-](C)C", feedback: "This removes H from an adjacent sp³ carbon. The more acidic H is directly on C≡C."},
+              {text: "Candidate C", smiles: "C=CC(C)C", feedback: "This changes the triple bond to a double bond. Proton transfer preserves the C≡C bond."}
+            ]
+          }],
+          transfer: {
+            start: "C#CCCCC", reagents: "NaNH₂", prompt: "Draw the organic ion after deprotonation. Include its formal charge.",
+            expected: ["[C-]#CCCCC"], requiredStereo: false,
+            reason: "The terminal carbon loses H and receives the C–H electron pair. It retains its triple bond and has charge −1."
+          }
+        },
+        {
+          id: "ch9-base-choice", title: "Compare the acids on both sides",
+          rule: "For appreciable acetylide formation, choose a base whose conjugate acid has a higher pKa than the terminal alkyne, about 25.",
+          why: "Acid–base equilibrium favors the side with the weaker acid, which has the larger pKa.",
+          watch: "Compare the alkyne with the base after it gains H. Ethoxide becomes ethanol, while amide becomes ammonia.",
+          worked: {
+            start: "C#CCCC", products: ["[C-]#CCCC"], reagents: "NaNH₂",
+            steps: ["The acid is the terminal alkyne, pKa about 25.", "The conjugate acid of NH₂⁻ is NH₃, with pKa much higher than 25 on the course scale.", "The side with ammonia is favored. Ethoxide would generate ethanol, pKa about 16, and would mostly leave the alkyne protonated."]
+          },
+          checks: [{
+            id: "ch9-base-select", start: "C#CCCCC", prompt: "Which reagent will appreciably deprotonate this alkyne?", answer: 2,
+            choices: [
+              {text: "NaOEt (ethanol pKa ≈ 16)", feedback: "Ethanol has lower pKa than the alkyne. Equilibrium favors the starting alkyne."},
+              {text: "NaOH (water pKa ≈ 16)", feedback: "Water also has lower pKa than the alkyne. Hydroxide is not sufficient here."},
+              {text: "NaNH₂ (ammonia pKa > 25)", feedback: "Ammonia is the weaker acid. Acetylide formation is favored."}
+            ]
+          }, {
+            id: "ch9-base-no-terminal-h", start: "CC#CCC", reagents: "NaNH₂", prompt: "Why can this structure not form a terminal acetylide by direct deprotonation?", answer: 1,
+            choices: [
+              {text: "Amide cannot deprotonate any alkyne.", feedback: "Amide is strong enough when a terminal alkyne H is present."},
+              {text: "Neither triple-bond carbon bears H.", feedback: "Each end of C≡C is attached to another carbon. There is no terminal H to remove directly."},
+              {text: "The charge would have to be on sodium.", feedback: "An acetylide has its charge on carbon. The neutral starting material here lacks the required H."}
+            ]
+          }]
+        }
+      ]
+    },
+    {
+      id: "ch9-preparation", title: "9.4 · Make C≡C by two eliminations", sourceIds: ["klein"],
+      lessons: [{
+        id: "ch9-double-elimination", title: "Remove two equivalents of HX",
+        rule: "Two eliminations can turn a suitable geminal or vicinal dihalide into an alkyne. For a terminal product, use excess NaNH₂, then add water as a separate workup.",
+        why: "After one elimination comes an alkene with halogen on a double-bond carbon. The second elimination needs very strong base. A terminal alkyne then loses H under those conditions, so water restores it.",
+        watch: "Geminal means the two halogens are on one carbon. Vicinal means they are on neighboring carbons. Track what happens to the carbon skeleton and separate the water workup.",
+        worked: {
+          start: "BrCC(Br)CC", products: ["C#CCC"], reagents: "1) excess NaNH₂  2) H₂O",
+          steps: ["Identify the adjacent carbons that hold Br in 1,2-dibromobutane.", "Follow the textbook route through two successive eliminations to the terminal skeleton.", "Excess base gives the acetylide. In a separate step, water protonates it to give but-1-yne."]
+        },
+        checks: [{
+          id: "ch9-prep-terminal-workup", start: "BrCC(Br)CCC", prompt: "Which sequence gives the neutral terminal alkyne by the textbook method?", answer: 2,
+          choices: [
+            {text: "NaOEt alone", feedback: "The second elimination from a vinyl halide requires a stronger base."},
+            {text: "Water first, then excess NaNH₂", feedback: "The strong base must do the eliminations first. Water is introduced at the end."},
+            {text: "1) Excess NaNH₂  2) H₂O", feedback: "The strong base does both eliminations and removes terminal H. Water restores that last H."}
+          ]
+        }],
+        transfer: {
+          start: "BrC(Br)CCCC", reagents: "1) excess NaNH₂  2) H₂O", prompt: "Draw the neutral terminal alkyne from this geminal dibromide.",
+          expected: ["C#CCCC"], requiredStereo: false,
+          reason: "Remove two HBr equivalents from the carbon bearing both bromines and its adjacent carbon. The water workup restores terminal H after base treatment."
+        }
+      }]
+    },
+    {
+      id: "ch9-reduction", title: "9.5 · Choose the endpoint of reduction", sourceIds: ["klein"],
+      lessons: [
+        {
+          id: "ch9-complete-hydrogenation", title: "Go all the way to an alkane",
+          rule: "Excess H₂ with an active metal catalyst such as Pd/C reduces both pi bonds of C≡C. The final C–C bond is single.",
+          why: "The alkene first formed is reactive toward further hydrogenation on the active metal surface.",
+          watch: "The unmodified catalyst and excess hydrogen indicate complete reduction. Lindlar's catalyst is the common cue for stopping at an alkene.",
+          worked: {
+            start: "C#CC(C)C", products: ["CCC(C)C"], reagents: "excess H₂, Pd/C",
+            steps: ["Count the five carbons in 3-methylbut-1-yne.", "Replace C≡C by a single bond and retain the branch at the same original carbon.", "The saturated hydrocarbon is 2-methylbutane."]
+          },
+          checks: [{
+            id: "ch9-full-reduction-check", start: "CC#CCC", reagents: "excess H₂, Pd/C", prompt: "Choose the final organic product.", answer: 1,
+            choices: [
+              {text: "Pent-2-ene", smiles: "CC=CCC", feedback: "Ordinary Pd/C under excess H₂ continues beyond the alkene."},
+              {text: "Pentane", smiles: "CCCCC", feedback: "Both pi bonds are reduced. All five carbons remain in the same unbranched chain."},
+              {text: "Butane", smiles: "CCCC", feedback: "Hydrogenation changes bond order without removing any carbon."}
+            ]
+          }],
+          transfer: {
+            start: "CCC#CCC", reagents: "excess H₂, Pt", prompt: "Draw the final hydrocarbon.",
+            expected: ["CCCCCC"], requiredStereo: false,
+            reason: "The six-carbon chain is retained. The active metal catalyst and excess H₂ reduce C≡C all the way to C–C."
+          }
+        },
+        {
+          id: "ch9-partial-reduction-stereo", title: "Stop at a cis or trans alkene",
+          rule: "H₂ with Lindlar's catalyst gives the cis alkene of a simple internal alkyne. Na metal in liquid NH₃ gives its trans alkene.",
+          why: "Lindlar delivers the two H atoms from the same side. Dissolving-metal reduction alternates electron and proton transfers, favoring the trans product.",
+          watch: "Use the dissolving-metal rule for internal alkynes in this textbook. A terminal alkyne has no cis/trans alkene pair. Lindlar can give the terminal alkene.",
+          worked: {
+            start: "CC#CC", products: ["C/C=C\\C"], reagents: "H₂, Lindlar catalyst",
+            steps: ["Change C≡C to C=C.", "Add one H to each of those carbons on the same face.", "The two methyl groups lie on the same side, giving (Z)-but-2-ene."]
+          },
+          checks: [{
+            id: "ch9-partial-reduction-na-check", start: "CC#CCC", reagents: "Na, NH₃(l)", prompt: "Choose the product, including the C=C geometry.", answer: 2,
+            choices: [
+              {text: "Same-side alkyl groups", smiles: "C/C=C\\CC", feedback: "Same-side alkyl groups match Lindlar reduction. Na in liquid ammonia favors opposite-side groups."},
+              {text: "Fully reduced chain", smiles: "CCCCC", feedback: "The dissolving-metal route stops at C=C."},
+              {text: "Opposite-side alkyl groups", smiles: "C/C=C/CC", feedback: "Correct: the methyl and ethyl groups are opposite, giving the E alkene."}
+            ]
+          }],
+          transfer: {
+            start: "CCC#CCC", reagents: "H₂, Lindlar catalyst", prompt: "Draw the alkene with the required geometry.",
+            expected: ["CC/C=C\\CC"], requiredStereo: true,
+            reason: "In (Z)-hex-3-ene the two ethyl groups lie on the same side. The catalyst stops hydrogenation at this cis alkene."
+          }
+        }
+      ]
+    },
+    {
+      id: "ch9-hx", title: "9.6 · Add one or two HX equivalents", sourceIds: ["klein"],
+      lessons: [{
+        id: "ch9-hx-terminal", title: "Check peroxide and count equivalents",
+        rule: "For a simple terminal alkyne with HBr and no peroxide, Br goes on the inner triple-bond carbon. One equivalent leaves an alkene. Excess HBr puts both Br atoms on the same carbon.",
+        why: "Both ordinary electrophilic additions have the same placement. For one-equivalent HBr with peroxide, a radical pathway instead places Br on the terminal carbon and may give E and Z products.",
+        watch: "Geminal means same carbon. Explicit peroxide changes terminal HBr placement. Treat that separately from the unmodified HBr case.",
+        worked: {
+          start: "C#CCC", products: ["C=C(Br)CC"], reagents: "1 equivalent HBr, no peroxide",
+          steps: ["Find the terminal and inner carbons of but-1-yne.", "Put H on the terminal carbon and Br on the inner carbon.", "Only one pi bond reacted. The product is 2-bromobut-1-ene."]
+        },
+        checks: [
+          {id: "ch9-hx-twice", start: "C#CCCC", reagents: "excess HBr, no peroxide", prompt: "Which product accounts for both additions?", answer: 1,
+            choices: [
+              {text: "Only one bromine", smiles: "C=C(Br)CCC", feedback: "This stops after one equivalent. Excess HBr can add again."},
+              {text: "Geminal dibromide", smiles: "CC(Br)(Br)CCC", feedback: "Both Br atoms end up on the inner carbon of the original terminal triple bond."},
+              {text: "Vicinal dibromide", smiles: "BrCC(Br)CCC", feedback: "These Br atoms are on different carbons. Two ordinary HX additions follow the same placement."}
+            ]},
+          {id: "ch9-hbr-peroxide", start: "C#CC", reagents: "1 equivalent HBr, ROOR", prompt: "Which carbon gets Br under these conditions?", answer: 0,
+            choices: [
+              {text: "The terminal carbon of C≡C", feedback: "Correct. The peroxide-induced radical pathway gives anti-Markovnikov placement. Both E and Z forms can arise here."},
+              {text: "The inner carbon of C≡C", feedback: "That matches ordinary HBr with no peroxide."},
+              {text: "The methyl carbon outside C≡C", feedback: "This is addition across the original C≡C carbons."}
+            ]}
+        ],
+        transfer: {
+          start: "C#CCCCC", reagents: "excess HCl", prompt: "Draw the final organic product after two additions.",
+          expected: ["CC(Cl)(Cl)CCCC"], requiredStereo: false,
+          reason: "Both Cl groups go to the same inner carbon. The terminal carbon becomes CH₃, and C≡C becomes a single bond."
+        }
+      }]
+    },
+    {
+      id: "ch9-hydration", title: "9.7 · Hydrate through an enol", sourceIds: ["klein"],
+      lessons: [
+        {
+          id: "ch9-mercury-hydration", title: "Choose the methyl ketone",
+          rule: "A simple terminal alkyne R–C≡CH gives a methyl ketone under HgSO₄, H₂SO₄ and H₂O. The inner triple-bond carbon becomes C=O.",
+          why: "First add H and OH with Markovnikov placement to make an enol. Moving H and the double bond then gives the ketone by keto–enol tautomerization.",
+          watch: "The enol is an intermediate. For an unsymmetrical internal alkyne, hydration may produce two different ketones. A symmetrical internal alkyne gives one constitutional ketone.",
+          worked: {
+            start: "C#CCC", products: ["CC(=O)CC"], reagents: "HgSO₄, H₂SO₄, H₂O",
+            steps: ["Start at the C≡C in but-1-yne.", "Put OH on the inner carbon in the temporary enol. That carbon is now bonded to O.", "Move the double bond to C=O on the same carbon. The final ketone is butan-2-one."]
+          },
+          checks: [{
+            id: "ch9-mercury-select", start: "C#CCCC", reagents: "HgSO₄, H₂SO₄, H₂O", prompt: "Choose the final organic product.", answer: 0,
+            choices: [
+              {text: "Methyl ketone", smiles: "CC(=O)CCC", feedback: "Correct. The original inner triple-bond carbon becomes the carbonyl carbon."},
+              {text: "Aldehyde", smiles: "O=CCCCC", feedback: "The terminal carbonyl is the hydroboration–oxidation result."},
+              {text: "Enol", smiles: "C=C(O)CCC", feedback: "This is the intermediate. Continue to the more stable carbonyl product."}
+            ]
+          }],
+          transfer: {
+            start: "C#CCCCC", reagents: "HgSO₄, H₂SO₄, H₂O", prompt: "Draw the final carbonyl product.",
+            expected: ["CC(=O)CCCC"], requiredStereo: false,
+            reason: "The carbonyl belongs at C2, the original inner triple-bond carbon. The terminal carbon becomes a methyl group."
+          }
+        },
+        {
+          id: "ch9-borane-hydration", title: "Choose the terminal aldehyde",
+          rule: "For a simple terminal alkyne, 1) bulky borane such as 9-BBN or (Sia)₂BH, 2) H₂O₂, OH⁻ gives an aldehyde.",
+          why: "The boron reaches the less crowded end. Oxidation replaces B with OH, and tautomerization gives C=O on that same end carbon. A bulky borane helps stop the first stage after one addition.",
+          watch: "For the alkyne route use the specified bulky borane. The terminal enol still has to become the aldehyde.",
+          worked: {
+            start: "C#CC", products: ["CCC=O"], reagents: "1) (Sia)₂BH  2) H₂O₂, OH⁻",
+            steps: ["Put B on the end carbon of propyne.", "Replace B with OH in oxidation. The terminal carbon carries OH in the enol.", "Turn that same carbon into C=O. A terminal carbonyl with H is propanal."]
+          },
+          checks: [{
+            id: "ch9-borane-select", start: "C#CC(C)C", reagents: "1) 9-BBN  2) H₂O₂, OH⁻", prompt: "Choose the final organic product.", answer: 2,
+            choices: [
+              {text: "Methyl ketone", smiles: "CC(=O)C(C)C", feedback: "The central placement shown is the acid/mercury hydration result."},
+              {text: "Enol", smiles: "OC=CC(C)C", feedback: "This is the intermediate. Continue to the carbonyl."},
+              {text: "Aldehyde", smiles: "O=CCC(C)C", feedback: "Correct. The original end carbon of C≡C becomes the aldehyde carbonyl carbon."}
+            ]
+          }],
+          transfer: {
+            start: "C#CCCCC", reagents: "1) 9-BBN  2) H₂O₂, OH⁻", prompt: "Draw the final carbonyl product.",
+            expected: ["O=CCCCCC"], requiredStereo: false,
+            reason: "The oxygen remains attached to the original end carbon of C≡C. Tautomerization gives hexanal."
+          }
+        },
+        {
+          id: "ch9-tautomer-map", title: "Keep oxygen on the same carbon",
+          rule: "To turn an enol into its carbonyl form, turn the C–OH bond into C=O and the adjacent C=C into C–C. The adjacent carbon gains H.",
+          why: "Tautomers have the same formula, but an H atom and bond orders occupy different positions. They interconvert by proton-transfer steps.",
+          watch: "The C–OH carbon becomes the carbonyl carbon. Decide the location before drawing a ketone or aldehyde.",
+          worked: {
+            start: "OC=CCC", products: ["O=CCCC"], reagents: "keto–enol tautomerization",
+            steps: ["This enol has OH directly on the terminal alkene carbon.", "Keep that C–O connection and draw it double.", "Change C=C to C–C and restore the appropriate hydrogens. The product is butanal."]
+          },
+          checks: [{
+            id: "ch9-tautomer-map-check", start: "C=C(O)CC", prompt: "Where does C=O go in the keto form?", answer: 1,
+            choices: [
+              {text: "On the terminal alkene carbon", feedback: "That would move oxygen to a different carbon. Track the carbon already bonded to OH."},
+              {text: "On the inner alkene carbon that currently bears OH", feedback: "Correct. The original C–O single bond becomes C=O at that position."},
+              {text: "On the next saturated carbon", feedback: "The saturated carbon outside C=C is not the oxygen-bearing carbon in this enol."}
+            ]
+          }],
+          transfer: {
+            start: "CC(O)=CCC", reagents: "keto–enol tautomerization", prompt: "Draw the carbonyl tautomer of this enol.",
+            expected: ["CC(=O)CCC"], requiredStereo: false,
+            reason: "The OH is already attached to C2. Make C2=O and make C2–C3 a single bond."
+          }
+        }
+      ]
+    },
+    {
+      id: "ch9-x2", title: "9.8 · Add X₂ and count halogens", sourceIds: ["klein"],
+      lessons: [{
+        id: "ch9-x2-stop-or-continue", title: "One equivalent leaves C=C",
+        rule: "One equivalent Br₂ adds one Br to each triple-bond carbon and usually gives the opposite-face product. Two equivalents give two Br atoms on each former triple-bond carbon.",
+        why: "The first addition uses one pi bond and yields a dibromoalkene, usually the E product for simple symmetric examples. More Br₂ can consume the second pi bond.",
+        watch: "Br₂ supplies two Br atoms per equivalent. Compare with HBr, which supplies one H and one Br per equivalent.",
+        worked: {
+          start: "CC#CC", products: ["C/C(Br)=C(Br)/C"], reagents: "1 equivalent Br₂",
+          steps: ["Change the triple bond in but-2-yne to a double bond.", "Put one Br on each former triple-bond carbon.", "Put the Br groups opposite in the major product, (E)-2,3-dibromobut-2-ene."]
+        },
+        checks: [{
+          id: "ch9-x2-equivalents", start: "C#CCC", reagents: "2 equivalents Br₂", prompt: "Which structure represents the final organic product?", answer: 2,
+          choices: [
+            {text: "Dibromoalkene", smiles: "BrC=C(Br)CC", feedback: "This accounts for just one equiv of Br₂. The second reacts with the remaining C=C."},
+            {text: "Geminal dibromide", smiles: "CC(Br)(Br)CC", feedback: "This matches ordinary excess HBr. Br₂ adds Br to both carbons in each round."},
+            {text: "Tetrabromide", smiles: "BrC(Br)C(Br)(Br)CC", feedback: "Correct. Two additions install two Br on each carbon and leave a single bond."}
+          ]
+        }],
+        transfer: {
+          start: "CCC#CCC", reagents: "1 equivalent Br₂", prompt: "Draw the major dibromoalkene. Specify the C=C geometry.",
+          expected: ["CC/C(Br)=C(Br)/CC"], requiredStereo: true,
+          reason: "Each formerly triple-bonded carbon gets one Br. In this major E product the two Br groups lie opposite."
+        }
+      }]
+    },
+    {
+      id: "ch9-cleavage", title: "9.9 · Split the triple bond", sourceIds: ["klein"],
+      lessons: [{
+        id: "ch9-cleavage-endpoints", title: "Map each triple-bond carbon to a fragment",
+        rule: "With 1) O₃, 2) H₂O, an alkyne splits at C≡C. A substituted triple-bond carbon becomes the CO₂H carbon of an acid. A terminal carbon bearing H gives CO₂.",
+        why: "The oxidative workup takes the carbons to highly oxidized products. The remaining carbon chain on each side stays attached to its corresponding former triple-bond carbon.",
+        watch: "Keep the two cut carbons in your carbon count. Each becomes its own carboxyl carbon or CO₂.",
+        worked: {
+          start: "CC#CCC", products: ["CC(=O)O", "CCC(=O)O"], reagents: "1) O₃  2) H₂O",
+          steps: ["Cut C≡C in pent-2-yne.", "The side with a methyl group becomes acetic acid (two carbons including the cut carbon).", "The side with an ethyl group becomes propionic acid (three carbons including its cut carbon)."]
+        },
+        checks: [{
+          id: "ch9-terminal-cleavage-choice", start: "C#CCCC", reagents: "1) O₃  2) H₂O", prompt: "Choose the full carbon-containing product set.", answer: 1,
+          choices: [
+            {text: "Butanal plus formaldehyde", products: ["CCCC=O", "C=O"], feedback: "These are low oxidation products. The alkyne oxidative cleavage here gives an acid and CO₂."},
+            {text: "Butanoic acid plus carbon dioxide", products: ["CCCC(=O)O", "O=C=O"], feedback: "Correct. The chain side becomes the acid and the terminal carbon becomes CO₂."},
+            {text: "Pentanoic acid", smiles: "CCCCC(=O)O", feedback: "The chain must split at C≡C. Keep the terminal carbon as its own fragment."}
+          ]
+        }],
+        transfer: {
+          start: "CC#CCCC", reagents: "1) O₃  2) H₂O", prompt: "Draw both different products of oxidative cleavage.",
+          expected: ["CC(=O)O", "CCCC(=O)O"], requiredStereo: false,
+          reason: "The substituted end with methyl becomes acetic acid and the end with propyl becomes butanoic acid."
+        }
+      }]
+    },
+    {
+      id: "ch9-alkylation", title: "9.10 · Build a carbon–carbon bond", sourceIds: ["klein"],
+      lessons: [{
+        id: "ch9-alkylation-sn2", title: "Make the nucleophile, then choose its target",
+        rule: "Use NaNH₂ to make an acetylide from a terminal alkyne. Then its charged carbon makes a C–C bond by SN2 at a methyl or suitably unhindered primary alkyl halide.",
+        why: "The carbon lone pair attacks the carbon carrying the halogen. The C–halogen bond breaks as the new C–C bond forms.",
+        watch: "A secondary or tertiary halide commonly undergoes elimination with this strong base. A halogen bonded directly to an sp² carbon is also unsuitable for the standard SN2 route.",
+        worked: {
+          start: "C#CC", products: ["CC#CCC"], reagents: "1) NaNH₂  2) bromoethane",
+          steps: ["Remove the terminal H from propyne. Keep C≡C and give that end carbon a negative charge.", "Attach that carbon to the CH₂ that carries Br in bromoethane, with Br leaving.", "The product has five carbons and is pent-2-yne."]
+        },
+        checks: [{
+          id: "ch9-alkylation-target", start: "[C-]#CCC", prompt: "Choose an alkyl halide suitable for joining to this acetylide by SN2.", answer: 2,
+          choices: [
+            {text: "2-bromopropane", smiles: "CC(C)Br", feedback: "This is secondary and the strong acetylide base can promote E2."},
+            {text: "Bromoethene", smiles: "C=CBr", feedback: "Br is bonded directly to an sp² carbon. This is not a normal SN2 substrate."},
+            {text: "1-bromopropane", smiles: "CCCBr", feedback: "The carbon bearing Br is unhindered and primary. It is an appropriate SN2 target."}
+          ]
+        }],
+        transfer: {
+          start: "C#CCC", reagents: "1) NaNH₂  2) 1-bromopropane", prompt: "Draw the alkyne after carbon–carbon bond formation.",
+          expected: ["CCC#CCCC"], requiredStereo: false,
+          reason: "The four-carbon terminal alkyne gains three carbons from the propyl group. The new C–C bond joins the acetylide end to the carbon formerly holding Br."
+        }
+      }]
+    },
+    {
+      id: "ch9-synthesis", title: "9.11 · Plan the bond changes", sourceIds: ["klein"],
+      lessons: [{
+        id: "ch9-synthesis-backwards", title: "Choose which fragment can be the halide",
+        rule: "For a target internal alkyne, mentally break a single bond next to C≡C. Turn the alkyne side into a terminal alkyne and place a leaving group on the piece that would be attacked by SN2.",
+        why: "Often two disconnections look possible. Try both and keep the one that makes the electrophile methyl or a suitable primary alkyl halide.",
+        watch: "Acetylene can attach two groups if you repeat deprotonation followed by the appropriate alkylation as two separate sequences.",
+        worked: {
+          start: "C#CC(C)C", products: ["CC#CC(C)C"], reagents: "1) NaNH₂  2) CH₃I",
+          steps: ["Look at the target: a methyl group on one side of C≡C and an isopropyl group on the other.", "Keep the isopropyl group on the terminal-alkyne fragment. That lets methyl iodide be the SN2 partner.", "Deprotonate, then attach methyl. The opposite cut would require reaction at a secondary carbon."]
+        },
+        checks: [{
+          id: "ch9-syn-cut", start: "CCC#CC(C)(C)C", prompt: "This is your target. Which pair is best for the alkylation step?", answer: 1,
+          choices: [
+            {text: "But-1-yne and tert-butyl bromide", products: ["C#CCC", "CC(C)(C)Br"], feedback: "This gives the right fragment sizes, but tert-butyl bromide is tertiary. Acetylide will act as a base instead of making this linkage by SN2."},
+            {text: "3,3-Dimethylbut-1-yne and bromoethane", products: ["C#CC(C)(C)C", "CCBr"], feedback: "Correct. Keep the bulky group with the terminal alkyne and use the primary bromoethane to install ethyl."},
+            {text: "But-2-yne and bromoethane", products: ["CC#CC", "CCBr"], feedback: "But-2-yne lacks terminal H, so this route cannot make the required acetylide by direct deprotonation."}
+          ]
+        }],
+        transfer: {
+          start: "C#CC", reagents: "1) NaNH₂  2) 1-bromopropane  3) H₂, Lindlar catalyst",
+          prompt: "Draw the alkene after both carbon–carbon bond formation and partial hydrogenation.",
+          expected: ["C/C=C\\CCC"], requiredStereo: true,
+          reason: "Attach propyl to the propyne acetylide, giving hex-2-yne. Lindlar reduction gives (Z)-hex-2-ene."
+        }
+      }]
+    }
+  ],
+  challenges: [
+    {
+      id: "ch9-challenge-carbonyl", title: "Lengthen, then hydrate",
+      start: "C#CCC", reagents: "1) NaNH₂  2) bromoethane  3) HgSO₄, H₂SO₄, H₂O",
+      prompt: "Draw the final organic product. Perform the hydration on the isolated product of alkylation. The internal alkyne intermediate is symmetric.",
+      expected: ["CCC(=O)CCC"], requiredStereo: false,
+      reason: "Alkylation first makes hex-3-yne, preserving both ethyl groups. Hydration gives hexan-3-one. The two sides of hex-3-yne are equivalent."
+    },
+    {
+      id: "ch9-challenge-eliminate-add", title: "Make the alkyne, then change the functional group",
+      start: "BrCC(Br)CCC", reagents: "1) excess NaNH₂  2) H₂O  3) 9-BBN  4) H₂O₂, OH⁻",
+      prompt: "Draw the final carbonyl product. Perform the hydroboration–oxidation on the alkyne isolated after the water workup. Keep the original carbon count.",
+      expected: ["O=CCCCC"], requiredStereo: false,
+      reason: "Two eliminations and the workup give pent-1-yne. Hydroboration–oxidation with a bulky borane puts the carbonyl at the end, giving pentanal."
+    },
+    {
+      id: "ch9-challenge-reverse", title: "Work backward from two fragments",
+      reagents: "1) O₃  2) H₂O",
+      prompt: "An alkyne gives propanoic acid and butanoic acid. Draw the starting alkyne.",
+      expected: ["CCC#CCCC"], requiredStereo: false,
+      reason: "Join the two acid carbonyl carbons with C≡C and remove the O atoms. The ethyl and propyl chains stay attached, giving hept-3-yne."
+    }
+  ]
+};
+
+</script>
+<script>
+/* Original problems keyed to the mechanism rows in the instructor's Chapter 8 table. */
+window.CHEM231_PRIVATE_CHALLENGES = [
+  {
+    chapter: 8, id: 'private-ch8-full-hx-shift', title: 'HBr addition with a possible shift',
+    start: 'C=CC(C)(C)C', reagents: 'HBr, without peroxide', expected: ['CC(C)C(Br)(C)C'],
+    prompt: 'On paper, show the first arrows and the first carbocation. Check for a rearrangement, show any shift, then complete the reaction. Draw the major organic product here.',
+    paper: true, requiredStereo: false,
+    reason: 'The first carbocation is secondary. A neighboring methyl can move with its electrons to place the positive charge on a tertiary carbon.',
+    steps: [
+      'The alkene pi bond takes H from HBr at the terminal carbon. The H–Br bond electrons go to Br, leaving a secondary carbocation on the internal alkene carbon.',
+      'The neighboring quaternary carbon has no H to shift. Send a neighboring C–methyl bond pair to the carbocation carbon. The positive charge is now on the carbon that lost the methyl bond.',
+      'A bromide lone pair attacks the tertiary carbocation to give 2-bromo-2,3-dimethylbutane.',
+    ],
+  },
+  {
+    chapter: 8, id: 'private-ch8-full-acid-shift', title: 'Acid hydration from arrows to neutral alcohol',
+    start: 'C=CC(C)CC', reagents: 'H₃O⁺', expected: ['CCC(C)(O)CC'],
+    prompt: 'On paper, draw all steps for the major rearranged alcohol. Show both carbon cations, the charged oxygen intermediate, and the last proton transfer. Draw the neutral organic product here.',
+    paper: true, requiredStereo: false,
+    reason: 'A hydride shift makes the tertiary carbocation. Water is the nucleophile under acidic conditions.',
+    steps: [
+      'Send the alkene pi pair toward an H of H₃O⁺. Its O–H bond pair returns to oxygen. H attaches to the terminal carbon and the neighboring carbon becomes C⁺.',
+      'Send the adjacent tertiary carbon’s C–H bond pair to C⁺. The carbon that lost the H now carries the positive charge.',
+      'Water attacks through an oxygen lone pair. The new oxygen has three bonds and a +1 charge.',
+      'Another water removes an oxygen H. The breaking O–H electron pair stays on the attached oxygen, leaving neutral 3-methylpentan-3-ol.',
+    ],
+  },
+  {
+    chapter: 8, id: 'private-ch8-full-halohydrin', title: 'Choose the carbon that water attacks',
+    start: 'C=C1CCCCC1', reagents: 'Br₂, H₂O', expected: ['OC1(CBr)CCCCC1'],
+    prompt: 'On paper, draw the bridge-forming arrows, the bridged ion, and its opening by water. Show how the attached oxygen becomes neutral. Draw the major organic product here.',
+    paper: true, requiredStereo: false,
+    reason: 'Water opens the bromonium ion at the more substituted carbon. The terminal carbon keeps Br. The ring carbon has equivalent ring paths.',
+    steps: [
+      'The pi bond attacks Br₂, Br–Br breaks, and the accepting Br bridges the two alkene carbons. Include bromide separately.',
+      'A water oxygen lone pair attacks the more substituted ring carbon from the opposite side of the bridge. The bridge bond to that carbon breaks toward Br.',
+      'Remove one H from the attached oxonium oxygen with a second water to leave the neutral halohydrin.',
+    ],
+  },
+  {
+    chapter: 8, id: 'private-ch8-full-bromonium', title: 'Track both faces of a bromonium ion',
+    start: 'C1=CCCCCC1', reagents: 'Br₂ in a non-nucleophilic solvent',
+    expected: ['Br[C@H]1[C@H](Br)CCCCC1', 'Br[C@@H]1[C@@H](Br)CCCCC1'],
+    prompt: 'Draw both organic stereoisomers of the vicinal dibromide. On paper, show the bridged intermediate, bromide, and the arrows that explain the relative stereochemistry.',
+    paper: true, requiredStereo: true,
+    reason: 'Bromide can open the bridge only from behind. The two bromines are trans across the ring. The two distinct mirror images both form under achiral conditions.',
+    steps: [
+      'The alkene pi bond attacks Br₂. The accepting Br bonds to both alkene carbons while the other Br leaves as bromide.',
+      'The bromide attacks one bridge carbon from behind. The bridge bond at that carbon breaks back to the attached Br.',
+      'Draw trans vicinal bromines with one wedge and one dash. Reverse them for the mirror image.',
+    ],
+  },
+  {
+    chapter: 8, id: 'private-ch8-full-epoxide-close', title: 'Close a halohydrin into an epoxide',
+    start: 'CCC(O)CCl', reagents: 'NaH', expected: ['CCC1CO1'],
+    prompt: 'On paper, show how the base changes the starting OH and how the ring closes. Draw the neutral organic product here. Connectivity is sufficient.',
+    paper: true, requiredStereo: false,
+    reason: 'Deprotonation creates an alkoxide. Its oxygen can reach the neighboring primary carbon bearing Cl through an internal SN2 attack.',
+    steps: [
+      'Hydride removes the proton on oxygen. The O–H electrons remain on O; hydrogen gas is released.',
+      'Send the alkoxide lone pair to the carbon holding Cl. At the same time, send the C–Cl electrons to chlorine.',
+      'The old C–O bond and new C–O bond are both present in the three-membered epoxide.',
+    ],
+  },
+  {
+    chapter: 8, id: 'private-ch8-full-borane-ts', title: 'Show the hydroboration transition state',
+    start: 'CC(C)=CC', reagents: '1. BH₃, THF  2. H₂O₂, OH⁻', expected: ['CC(O)C(C)C'],
+    prompt: 'On paper, draw the four-center transition state for step 1. Mark the bonds being formed and the bonds changing. Draw the final alcohol here. Connectivity is sufficient.',
+    paper: true, requiredStereo: false,
+    reason: 'B adds at the alkene carbon with one carbon substituent and H at the end with two. Both arrive on the same face. Oxidation replaces the C–B bond with C–O.',
+    steps: [
+      'Place one B–H bond over a single face of the alkene. Put B near the less substituted carbon and H near the more substituted carbon.',
+      'In the same transition state, C–B and C–H are forming, B–H is weakening, and the C=C pi bond is being lost. Keep the original C–C sigma bond. Use brackets and the double dagger.',
+      'The two newly attached groups are syn. If asked for stereochemistry, the final alcohol is formed as an enantiomeric pair for this achiral substrate and achiral reagents.',
+    ],
+  },
+  {
+    chapter: 8, id: 'private-ch8-full-acid-open', title: 'Open an epoxide with water in acid',
+    start: 'CC1(C)CO1', reagents: 'H₃O⁺', expected: ['CC(C)(O)CO'],
+    prompt: 'On paper, show the oxygen protonation, the next nucleophilic attack, the ring-opening bond, and the last proton transfer. Draw the neutral organic product here.',
+    paper: true, requiredStereo: false,
+    reason: 'Under acidic conditions, neutral water preferentially attacks the more substituted carbon of the protonated epoxide from behind.',
+    steps: [
+      'An epoxide oxygen lone pair bonds to H. Show the protonated epoxide with a positive charge on oxygen.',
+      'A water lone pair attacks the carbon with two methyl substituents. Break its ring C–O bond toward the epoxide oxygen, which becomes the OH on the neighboring carbon.',
+      'Another water removes H from the newly attached oxonium. The O–H electrons stay on oxygen, giving the neutral diol.',
+    ],
+  },
+];
+
+</script>
+<script>
+/* Private practice entry inside the existing CHEM 231 start page. */
+(function () {
+  'use strict';
+
+  const core = window.ChemPrivateAdditionsCore;
+  const chapters = [window.CHEM231_CH8_CONTENT, window.CHEM231_CH9_CONTENT].filter(Boolean);
+  const course = document.getElementById('work');
+  if (!core || !course || !chapters.length) return;
+
+  const route = '#chapter-practice';
+  const testSession = new URLSearchParams(location.search).get('qa') === '1';
+  const conditionLabels = {
+    'after-feedback': 'After feedback or a model', 'after-example': 'After an example',
+    familiar: 'Previously presented', 'no-help-report': 'No help (your report)',
+    'help-unknown': 'Help use unreported',
+  };
+  const extraSources = [
+    ['Chad’s Prep · Organic Chemistry video index', 'https://www.chadsprep.com/chads-organic-chemistry-videos/'],
+    ['Khan Academy · Alkenes and alkynes', 'https://en.khanacademy.org/science/organic-chemistry/alkenes-alkynes'],
+    ['The Organic Chemistry Tutor · Alkene additions', 'https://www.video-tutor.net/alkene-addition-reactions.html'],
+    ['The Organic Chemistry Tutor · Alkyne reactions', 'https://www.video-tutor.net/reactions-of-alkynes.html'],
+  ];
+  const lessons = new Map();
+  const taskById = new Map();
+  for (const chapter of chapters) {
+    for (const unit of chapter.units) {
+      for (const lesson of unit.lessons) {
+        const record = { chapter, unit, lesson };
+        lessons.set(lesson.id, record);
+        if (lesson.transfer) taskById.set(lesson.transfer.id || lesson.id + '-draw',
+          { ...record, task: lesson.transfer, title: lesson.title });
+      }
+    }
+    const extensions = (window.CHEM231_PRIVATE_CHALLENGES || []).filter(task => task.chapter === chapter.chapter);
+    chapter.privateChallenges = [...(chapter.challenges || []), ...extensions];
+    for (const task of chapter.privateChallenges) taskById.set(task.id, { chapter, task, title: task.title });
+  }
+
+  const app = document.createElement('main');
+  app.id = 'pa-app';
+  app.hidden = true;
+  app.tabIndex = -1;
+  course.after(app);
+  const launch = document.createElement('a');
+  launch.id = 'pa-launch';
+  launch.href = route;
+  launch.textContent = 'Chapters 8 & 9 practice';
+  document.querySelector('body > header')?.append(launch);
+  let blockedStorage = false;
+  let study;
+  try {
+    study = testSession ? core.emptyStudy() : core.loadStudy(localStorage.getItem(core.STORAGE_KEY));
+  } catch {
+    study = core.emptyStudy();
+    blockedStorage = true;
+  }
+
+  let editors = [];
+  let renderSequence = 0;
+  const esc = value => String(value ?? '').replace(/[&<>"']/g,
+    char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+  const button = (action, value, label, primary = false) =>
+    '<button type="button" data-pa="' + esc(action) + '" data-value="' + esc(value) +
+    '"' + (primary ? ' class="pa-action"' : '') + '>' + esc(label) + '</button>';
+  const text = value => value ? '<p>' + esc(value) + '</p>' : '';
+  const currentChapter = () => chapters.find(chapter => chapter.chapter === study.chapter) || chapters[0];
+  const draft = key => study.drafts[key] ??= {};
+  const attemptsFor = key => study.attempts.filter(attempt => attempt.key === key);
+  const portableDate = timestamp => new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Los_Angeles', month: 'short', day: 'numeric',
+  }).format(timestamp);
+
+  function storageNotice() {
+    const notice = app.querySelector('#pa-storage');
+    if (notice) notice.hidden = !blockedStorage;
+  }
+
+  function persist() {
+    if (testSession) return;
+    if (!blockedStorage) {
+      try {
+        localStorage.setItem(core.STORAGE_KEY, JSON.stringify(study));
+      } catch {
+        blockedStorage = true;
+      }
+    }
+    storageNotice();
+  }
+
+  function destroyEditors() {
+    for (const editor of editors) {
+      if (!editor.isDestroyed) editor.destroy();
+    }
+    editors = [];
+  }
+
+  function show(body) {
+    app.innerHTML = '<nav class="pa-nav" aria-label="Chapter practice">' +
+      button('home', '', 'Study home') + button('chapter', 8, 'Chapter 8', study.chapter === 8) +
+      (chapters.some(chapter => chapter.chapter === 9) ? button('chapter', 9, 'Chapter 9', study.chapter === 9) : '') +
+      '<a href="#" id="pa-back">Original CHEM 231 study</a></nav>' +
+      (testSession ? '<p class="pa-muted">Test session. Practice records stay in this tab.</p>' : '') +
+      '<p class="pa-error" id="pa-storage" role="status" hidden>Browser storage is unavailable. Export this session before closing the page.</p>' + body;
+    storageNotice();
+  }
+
+  function setView(view) {
+    study.view = view;
+    persist();
+    render();
+    app.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }
+
+  function molecule(smiles, label) {
+    try {
+      const mol = OCL.Molecule.fromSmiles(smiles);
+      const svg = mol.toSVG(360, 150, 'pa-molecule-' + (++renderSequence), {
+        autoCrop: true, autoCropMargin: 15, suppressCIPParity: true, suppressESR: true, suppressChiralText: true,
+      });
+      return '<figure>' + svg.replace('<svg ', '<svg role="img" aria-label="' + esc(label) + '" ') + '</figure>';
+    } catch {
+      return '<p class="pa-error">A structure could not load. Skip this item.</p>';
+    }
+  }
+
+  function molecules(values, label) {
+    if (!values || !values.length) return '';
+    return '<div class="pa-mols">' + values.map((smiles, index) =>
+      molecule(smiles, label + (values.length > 1 ? ' ' + (index + 1) : ''))).join('') + '</div>';
+  }
+
+  function conditions(reagents) {
+    if (!reagents) return '';
+    return '<p><strong>Given</strong> ' + esc(Array.isArray(reagents) ? reagents.join(' · ') : reagents) + '</p>';
+  }
+
+  function safeHref(url) {
+    if (!url) return '';
+    try {
+      const resolved = new URL(url, location.href);
+      return ['https:'].includes(resolved.protocol) ? resolved.href : '';
+    } catch { return ''; }
+  }
+
+  function sourceItems(chapter, sourceIds) {
+    return (sourceIds || Object.keys(chapter.sources || {})).map(id => {
+      const source = chapter.sources[id];
+      if (!source) return '';
+      const href = safeHref(source.url);
+      const label = esc(source.label);
+      return '<li>' + (href ? '<a target="_blank" rel="noopener noreferrer" href="' + esc(href) + '">' + label + '</a>' : label) +
+        (source.detail || source.note ? ' <span class="pa-muted">' + esc(source.detail || source.note) + '</span>' : '') + '</li>';
+    }).join('');
+  }
+
+  function sourceBox(chapter, sourceIds) {
+    const items = sourceItems(chapter, sourceIds);
+    return items ? '<details><summary>Sources</summary><ul>' + items + '</ul></details>' : '';
+  }
+
+  function coverage(lesson) {
+    const key = lesson.transfer?.id || lesson.id + '-draw';
+    const checked = study.attempts.filter(attempt => attempt.lessonId === lesson.id);
+    return {
+      decisions: new Set(checked.filter(attempt => attempt.kind === 'decision').map(attempt => attempt.key)).size,
+      drawn: attemptsFor(key).some(attempt => attempt.ok && attempt.kind === 'products'),
+      seen: !!study.seen[lesson.id],
+    };
+  }
+
+  function lessonStatus(lesson) {
+    const state = coverage(lesson);
+    if (state.drawn) return 'Product checked';
+    if (state.decisions) return state.decisions + ' decisions tried';
+    return state.seen ? 'Example opened' : 'Start';
+  }
+
+  function home() {
+    const chapter = currentChapter();
+    const all = chapter.units.flatMap(unit => unit.lessons);
+    const due = core.dueLessons(study).filter(id => lessons.get(id)?.chapter === chapter);
+    const scheduled = all.filter(lesson => study.returns[lesson.id]).length;
+    const latestByKey = new Map(study.attempts.filter(attempt => attempt.chapter === chapter.chapter)
+      .map(attempt => [attempt.key, attempt]));
+    const lastMiss = [...latestByKey.values()].filter(attempt => attempt.ok === false && attempt.lessonId).at(-1);
+    const repair = lastMiss && all.find(lesson => lesson.id === lastMiss.lessonId);
+    const first = all.find(lesson => !coverage(lesson).decisions) || all.find(lesson =>
+      lesson.transfer && !lesson.transfer.manual && !coverage(lesson).drawn);
+    const mostRecent = all.find(lesson => lesson.id === study.lastLesson);
+    const topic = chapter.chapter === 8 ? 'Alkene additions' : 'Alkynes';
+    const scope = chapter.chapter === 8
+      ? 'Practice alkene additions, mechanisms, and synthesis.'
+      : 'Textbook practice on alkyne structure, reactions, and synthesis.';
+    const nextAction = due[0] ? button('review', due[0], 'Review · ' + lessons.get(due[0]).lesson.title, true)
+      : repair ? button('lesson', repair.id, 'Repair · ' + repair.title, true)
+        : first ? button('lesson', first.id, 'Start · ' + first.title, true) : '';
+    const body = '<section class="pa-hero"><p class="pa-kicker">Chapter ' + chapter.chapter +
+      '</p><h1>' + topic + '</h1><p>' + scope + '</p><div class="pa-row">' +
+      nextAction +
+      (mostRecent && mostRecent !== first ? button('lesson', mostRecent.id, 'Return to ' + mostRecent.title) : '') +
+      '</div></section>';
+    const units = chapter.units.map(unit => '<section class="pa-panel"><h2>' + esc(unit.title) +
+      '</h2><ul class="pa-list">' + unit.lessons.map(lesson => '<li><button type="button" data-pa="lesson" data-value="' +
+      esc(lesson.id) + '">' + esc(lesson.title) + '<span class="pa-muted">' + esc(lessonStatus(lesson)) + '</span></button></li>').join('') + '</ul></section>').join('');
+    const challengeList = (chapter.privateChallenges || []).map(task =>
+      '<li>' + button('cold', task.id, task.title) + '</li>').join('');
+    const reviewList = due.map(id => '<li>' + button('review', id, lessons.get(id).lesson.title) + '</li>').join('');
+    const early = all.filter(lesson => study.returns[lesson.id] && !due.includes(lesson.id))
+      .sort((a, b) => study.returns[a.id].dueAt - study.returns[b.id].dueAt)[0];
+    const review = reviewList ? '<p>Try a later check on the same rule with an alternate question when available.</p><ul class="pa-list">' + reviewList + '</ul>'
+      : scheduled ? '<p>Nothing due now.' + (early ? ' Next review ' + portableDate(study.returns[early.id].dueAt) + '.' : '') + '</p>'
+        : '<p>Answer a lesson check to schedule a return.</p>';
+    show(body + '<div class="pa-rail"><div class="pa-stack">' + units + '</div><aside class="pa-stack">' +
+      '<section class="pa-panel"><h2>Whole problems</h2><p>Try the original problems before opening a model. Draw your answer and explain the clue you used.</p><ul class="pa-list">' + challengeList + '</ul></section>' +
+      '<section class="pa-panel"><h2>Later review</h2>' + review + '</section>' +
+      '<section class="pa-panel"><h2>Saved work</h2><p class="pa-muted">Decisions, drawings, and written explanations are recorded separately in this browser.</p>' +
+      button('export', '', 'Export my practice') + sourceBox(chapter) +
+      '<details><summary>Optional video explanations</summary><ul>' + extraSources.map(([label, url]) =>
+        '<li><a target="_blank" rel="noopener noreferrer" href="' + esc(url) + '">' + esc(label) + '</a></li>').join('') +
+      '</ul></details></section></aside></div>');
+  }
+
+  function lessonPage(record) {
+    const { chapter, unit, lesson } = record;
+    if (!study.seen[lesson.id]) study.seen[lesson.id] = Date.now();
+    study.lastLesson = lesson.id;
+    persist();
+    const example = lesson.worked || {};
+    const steps = (example.steps || []).map(step => '<li>' + esc(step) + '</li>').join('');
+    const products = example.products || (example.product ? [example.product] : []);
+    const explanation = '<p><strong>' + esc(lesson.rule) + '</strong></p>' + text(lesson.why);
+    const step = Math.min(study.view.step || 0, Math.max(0, (example.steps || []).length - 1));
+    const stepCount = (example.steps || []).length;
+    show('<section class="pa-panel"><p class="pa-kicker">Chapter ' + chapter.chapter + ' · ' + esc(unit.title) +
+      '</p><h1>' + esc(lesson.title) + '</h1>' + explanation +
+      (lesson.watch ? '<p class="pa-muted"><strong>Watch for</strong> ' + esc(lesson.watch) + '</p>' : '') +
+      '<h2>Worked example</h2>' + conditions(example.reagents) +
+      (products.length ? '<div class="pa-equation">' +
+        (example.start ? molecules([example.start], 'Worked starting structure') : '<div></div>') +
+        '<div class="pa-arrow" aria-hidden="true">→</div>' + molecules(products, 'Worked product') + '</div>' :
+        molecules(example.start ? [example.start] : [], 'Worked structure')) +
+      (stepCount ? '<div class="pa-feedback"><p class="pa-kicker">Reasoning · ' + (step + 1) + ' of ' + stepCount +
+        '</p><p>' + esc(example.steps[step]) + '</p><div class="pa-row">' +
+        (step > 0 ? button('step', step - 1, 'Previous step') : '') + (step + 1 < stepCount ? button('step', step + 1, 'Next step') : '') +
+        '</div></div><details><summary>All example steps</summary><ol>' + steps + '</ol></details>' : '') +
+      '<div class="pa-row">' + (lesson.checks?.length ? button('checks', lesson.id, 'Try a different example', true) : '') +
+      (lesson.transfer ? button('draw', lesson.transfer.id || lesson.id + '-draw', 'Draw a product') : '') +
+      '</div>' + sourceBox(chapter, lesson.sourceIds || unit.sourceIds) + '</section>');
+  }
+
+  function exerciseQuestions(lesson, mode) {
+    const checks = lesson.checks || [];
+    if (mode !== 'review') return checks.length > 1 ? checks.slice(0, -1) : checks;
+    const unused = checks.filter(item => !study.presentations[item.id]);
+    if (unused.length) return [unused.at(-1)];
+    const ordered = [...checks].sort((a, b) =>
+      (study.presentations[a.id]?.last || 0) - (study.presentations[b.id]?.last || 0));
+    return ordered.slice(0, 1);
+  }
+
+  function openQuestions(record, mode) {
+    const items = exerciseQuestions(record.lesson, mode);
+    if (!items.length) return;
+    const firstOpen = items.findIndex(item => attemptsFor(item.id).at(-1)?.ok !== true);
+    setView({ kind: 'check', id: record.lesson.id, mode, itemIds: items.map(item => item.id),
+      position: Math.max(0, firstOpen) });
+  }
+
+  function checkPage(record) {
+    const { lesson } = record;
+    const view = study.view;
+    const item = lesson.checks.find(check => check.id === view.itemIds?.[view.position]);
+    if (!item) return home();
+    const current = draft(item.id);
+    if (!view.presentation) {
+      const familiar = !!study.presentations[item.id];
+      study.presentations[item.id] = { last: Date.now() };
+      view.presentation = { familiar };
+      if (view.mode === 'review') {
+        current.checked = null;
+        current.selection = null;
+        current.noHelp = false;
+      }
+      persist();
+    }
+    const offset = Array.from(item.id).reduce((sum, char) => sum + char.charCodeAt(0), 0) % item.choices.length;
+    const sorted = item.choices.map((_, index) => (index + offset) % item.choices.length);
+    const choices = sorted.map(index => {
+      const choice = item.choices[index];
+      const structures = choice.products || (choice.smiles ? [choice.smiles] : []);
+      return '<label class="pa-choice"><input type="radio" name="pa-choice" value="' + index + '"' +
+        (current.selection === index ? ' checked' : '') + '><span>' + esc(choice.text || 'Structure ' + (sorted.indexOf(index) + 1)) +
+        molecules(structures, 'Choice ' + (sorted.indexOf(index) + 1)) + '</span></label>';
+    }).join('');
+    let feedback = '';
+    if (current.checked) {
+      const chosen = item.choices[current.checked.index];
+      feedback = '<div class="pa-feedback" role="status"><strong>' + (current.checked.ok ? 'Correct.' : 'Recheck this decision.') +
+        '</strong> ' + esc(chosen.feedback) + ' <p class="pa-muted">' + esc(conditionLabels[current.checked.condition]) + '</p></div>';
+    }
+    const next = view.position + 1 < view.itemIds.length;
+    show('<section class="pa-panel"><p class="pa-kicker">' + (view.mode === 'review' ? 'Later review' : 'Practice after example') +
+      ' · ' + (view.position + 1) + ' of ' + view.itemIds.length + '</p><h1>' + esc(lesson.title) + '</h1>' +
+      (view.mode === 'review' && view.presentation.familiar ? '<p class="pa-muted">You have seen this item before.</p>' : '') +
+      molecules(item.start ? [item.start] : [], 'Starting structure') + conditions(item.reagents) +
+      '<fieldset><legend>' + esc(item.prompt) + '</legend><div class="pa-stack">' + choices + '</div></fieldset>' +
+      (view.mode === 'review' ? '<label><input id="pa-nohelp" type="checkbox"' + (current.noHelp ? ' checked' : '') +
+        '> I used no help on this attempt</label>' : '') +
+      '<p id="pa-status" role="status"></p><div class="pa-row">' + button('check-choice', item.id, 'Check this decision', true) +
+      (view.mode === 'lesson' ? button('lesson', lesson.id, 'See worked example') : '') + '</div>' + feedback +
+      (current.checked ? '<div class="pa-row">' + (next ? button('next-check', '', 'Next decision', true) :
+        lesson.transfer && view.mode !== 'review' ? button('draw', lesson.transfer.id || lesson.id + '-draw', 'Draw the product', true) :
+          button('home', '', 'Back to study home')) + '</div>' : '') + '</section>');
+  }
+
+  function checkChoice(key) {
+    const record = lessons.get(study.view.id);
+    const item = record?.lesson.checks.find(check => check.id === key);
+    const radio = app.querySelector('input[name="pa-choice"]:checked');
+    const status = app.querySelector('#pa-status');
+    if (!item || !radio) {
+      if (status) status.textContent = 'Choose an answer first.';
+      return;
+    }
+    const choice = Number(radio.value);
+    const repeated = attemptsFor(key).length > 0;
+    const active = draft(key);
+    if (active.checked?.index === choice) return;
+    const condition = core.attemptCondition({
+      mode: study.view.mode, seen: study.view.presentation.familiar,
+      assisted: !!active.checked, repeated, noHelp: app.querySelector('#pa-nohelp')?.checked,
+    });
+    const ok = choice === item.answer;
+    active.selection = choice;
+    active.checked = { index: choice, ok, condition };
+    study.attempts.push({ key, at: Date.now(), kind: 'decision', chapter: record.chapter.chapter,
+      lessonId: record.lesson.id, choice, ok, condition, mode: study.view.mode });
+    core.schedule(study, record.lesson.id, ok, study.view.mode);
+    persist();
+    render();
+  }
+
+  function fitEditor(holder) {
+    const shadow = holder.firstElementChild?.shadowRoot;
+    const toolbar = shadow && Array.from(shadow.children).find(el => el.tagName === 'CANVAS');
+    const surface = shadow && Array.from(shadow.children).find(el => el.tagName === 'DIV');
+    if (toolbar) toolbar.style.flex = '0 0 auto';
+    if (surface) Object.assign(surface.style, { flex: '1 1 0', minWidth: '0', width: '0' });
+  }
+
+  function drawPage(record, key) {
+    const { task, title, lesson, chapter } = record;
+    const active = draft(key);
+    const count = task.expected?.length || task.boxes || (task.manual ? 0 : 1);
+    active.molfiles ??= Array(count).fill('');
+    const label = active.feedback ? conditionLabels[active.feedback.condition] : '';
+    const results = !active.dirty && active.feedback?.result;
+    const resultBoxes = results?.results.map((result, index) =>
+      '<li><strong>Product ' + (index + 1) + '.</strong> ' + esc(result.message) + '</li>').join('') || '';
+    let feedback = results ? '<div class="pa-feedback" role="status"><p><strong>' +
+      (results.ok === true ? 'Product drawings match.' : results.ok === false ? 'A product needs another look.' : 'Drawing check pending.') +
+      '</strong> ' + esc(results.message || '') + '</p>' + (resultBoxes ? '<ul>' + resultBoxes + '</ul>' : '') +
+      '<p class="pa-muted">' + esc(label) + '. Written reasoning and hand-drawn arrows remain for review.</p></div>' : '';
+    if (active.revealed) feedback += '<section class="pa-feedback"><h2>Worked answer</h2>' +
+      molecules(task.expected || [], 'Answer structure') + text(task.reason) +
+      (task.steps?.length ? '<ol>' + task.steps.map(step => '<li>' + esc(step) + '</li>').join('') + '</ol>' : '') + '</section>';
+    const boxes = Array.from({ length: count }, (_, index) => '<div class="pa-task"><h3>Structure ' + (index + 1) +
+      '</h3><div class="pa-drawing" data-pa-slot="' + index + '" role="group" aria-label="Draw structure ' + (index + 1) + '"></div></div>').join('');
+    show('<section class="pa-panel"><p class="pa-kicker">Chapter ' + chapter.chapter + ' · ' +
+      (lesson ? 'Product drawing' : 'Whole problem') + '</p><h1>' + esc(title) + '</h1>' + text(task.prompt) +
+      molecules(task.starts || (task.start ? [task.start] : []), 'Starting structure') + conditions(task.reagents) +
+      (count === 0 ? '' : task.requiredStereo === false ? '<p class="pa-muted">Draw connectivity, bond orders and charges. This question ignores stereochemistry.</p>' :
+        '<p class="pa-muted">Include stereochemistry where the question calls for it. Put each distinct organic structure in its own box.</p>') +
+      (task.paper ? '<p class="pa-muted">Draw the arrows and any requested intermediates on paper. Record your reasoning below.</p>' : '') +
+      '<details><summary>Drawing controls</summary><p>Start with a bond, then choose atom symbols and wedge/dash bonds as needed. Draw only the requested organic structures. Equivalent rotations are accepted.</p></details>' +
+      boxes + '<label for="pa-reason"><strong>' + (task.paper ? 'Describe your arrow moves and decisive clue' :
+        count === 0 ? 'Write your answer and the clue you used' : 'Write the clue you used') +
+      '</strong></label><textarea id="pa-reason">' + esc(active.reason) + '</textarea>' +
+      '<p><label><input type="checkbox" id="pa-nohelp"' + (active.noHelp ? ' checked' : '') +
+      '> I used no help on this attempt</label></p><p id="pa-status" role="status"></p><div class="pa-row">' +
+      button('grade-draw', key, task.manual ? 'Save my completed work' : 'Check my drawing', true) +
+      (active.feedback && !active.revealed ? button('reveal', key, 'Compare with the worked answer') : '') +
+      (active.feedback ? button('export-one', key, 'Export this answer for review') : '') +
+      '</div>' + feedback + '</section>');
+    if (count && !window.OCL?.CanvasEditor) {
+      app.querySelector('#pa-status').textContent = 'The molecular editor could not load.';
+      return;
+    }
+    for (const holder of app.querySelectorAll('[data-pa-slot]')) {
+      const index = Number(holder.dataset.paSlot);
+      const editor = new OCL.CanvasEditor(holder);
+      editors.push(editor);
+      fitEditor(holder);
+      try {
+        editor.setMolecule(active.molfiles[index] ? OCL.Molecule.fromMolfile(active.molfiles[index]) : new OCL.Molecule(0, 0));
+      } catch {
+        app.querySelector('#pa-status').textContent = 'One saved drawing could not reopen. Its stored copy is available in the practice export.';
+      }
+      editor.setOnChangeListener(event => {
+        if (event.type !== 'molecule') return;
+        const molfile = editor.getMolecule().toMolfile();
+        if (active.molfiles[index] === molfile) return;
+        active.molfiles[index] = molfile;
+        active.dirty = true;
+        persist();
+        const feedbackNode = app.querySelector('.pa-feedback[role="status"]');
+        if (feedbackNode) feedbackNode.hidden = true;
+        const status = app.querySelector('#pa-status');
+        if (status) status.textContent = 'Drawing changed. Check again for updated feedback.';
+      });
+    }
+  }
+
+  function gradeDraw(key) {
+    const record = taskById.get(key);
+    if (!record) return;
+    const active = draft(key);
+    const status = app.querySelector('#pa-status');
+    if (!record.task.manual && (!window.MolecularGrader || !editors.length)) {
+      status.textContent = 'The molecular editor is unavailable.';
+      return;
+    }
+    active.molfiles = editors.map(editor => editor.getMolecule().getAllAtoms() ? editor.getMolecule().toMolfile() : '');
+    if (active.molfiles.some(value => !value) || !active.reason?.trim()) {
+      status.textContent = 'Enter each requested structure and your reasoning before checking.';
+      return;
+    }
+    const prior = attemptsFor(key).at(-1);
+    if (prior && JSON.stringify(prior.molfiles) === JSON.stringify(active.molfiles) && prior.reason === active.reason) {
+      status.textContent = 'This submission is already recorded.';
+      return;
+    }
+    const condition = core.attemptCondition({ mode: study.view.mode, noHelp: active.noHelp,
+      assisted: active.revealed || !!prior, repeated: !!prior,
+      seen: study.view.mode === 'cold' && !!record.lesson && !!study.seen[record.lesson.id] });
+    const result = core.gradeProducts(MolecularGrader, record.task, active.molfiles);
+    active.feedback = { result, condition };
+    active.dirty = false;
+    const attempt = { key, at: Date.now(), kind: 'products', chapter: record.chapter.chapter,
+      lessonId: record.lesson?.id, ok: result.ok, condition, mode: study.view.mode,
+      molfiles: [...active.molfiles], reason: active.reason, codes: result.results.map(item => item.code),
+      reasoning: 'review-pending' };
+    study.attempts.push(attempt);
+    if (record.lesson && result.ok !== null) core.schedule(study, record.lesson.id, result.ok, 'lesson');
+    persist();
+    render();
+  }
+
+  function exportFile(payload, name) {
+    const target = document.createElement('a');
+    target.download = name;
+    const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
+    target.href = url;
+    target.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function render() {
+    destroyEditors();
+    const view = study.view;
+    const record = lessons.get(view.id);
+    if (view.kind === 'lesson' && record) lessonPage(record);
+    else if (view.kind === 'check' && record) checkPage(record);
+    else if (view.kind === 'draw' && taskById.has(view.id)) drawPage(taskById.get(view.id), view.id);
+    else home();
+  }
+
+  app.addEventListener('click', event => {
+    const el = event.target.closest('[data-pa]');
+    if (!el) return;
+    const action = el.dataset.pa;
+    const value = el.dataset.value;
+    const record = lessons.get(value);
+    if (action === 'home') setView({ kind: 'home' });
+    if (action === 'chapter') {
+      study.chapter = Number(value);
+      setView({ kind: 'home' });
+    }
+    if (action === 'lesson' && record) setView({ kind: 'lesson', id: value, step: 0 });
+    if (action === 'step') setView({ ...study.view, step: Number(value) });
+    if ((action === 'checks' || action === 'review') && record) openQuestions(record, action === 'checks' ? 'lesson' : 'review');
+    if (action === 'next-check') setView({ ...study.view, position: study.view.position + 1, presentation: null });
+    if (action === 'check-choice') checkChoice(value);
+    if ((action === 'draw' || action === 'cold') && taskById.has(value)) {
+      setView({ kind: 'draw', id: value, mode: action === 'cold' ? 'cold' : 'lesson' });
+    }
+    if (action === 'grade-draw') gradeDraw(value);
+    if (action === 'reveal') {
+      draft(value).revealed = true;
+      persist();
+      render();
+    }
+    if (action === 'export') exportFile(study, 'chem231-chapters-8-9-practice.json');
+    if (action === 'export-one') {
+      const task = taskById.get(value)?.task;
+      exportFile({ task: { prompt: task?.prompt, start: task?.start, starts: task?.starts, reagents: task?.reagents },
+        attempts: attemptsFor(value), draft: study.drafts[value] }, 'chem231-' + value + '.json');
+    }
+  });
+  app.addEventListener('input', event => {
+    if (study.view.kind !== 'draw') return;
+    if (event.target.id === 'pa-reason') draft(study.view.id).reason = event.target.value;
+    if (event.target.id === 'pa-nohelp') draft(study.view.id).noHelp = event.target.checked;
+    persist();
+  });
+  app.addEventListener('change', event => {
+    const view = study.view;
+    if (view.kind !== 'check') return;
+    const key = view.itemIds?.[view.position];
+    if (!key) return;
+    if (event.target.name === 'pa-choice') draft(key).selection = Number(event.target.value);
+    if (event.target.id === 'pa-nohelp') draft(key).noHelp = event.target.checked;
+    persist();
+  });
+  function syncRoute() {
+    const open = location.hash === route;
+    app.hidden = !open;
+    course.hidden = open;
+    launch.hidden = open;
+    if (open) render();
+    else destroyEditors();
+  }
+  window.addEventListener('hashchange', syncRoute);
+  syncRoute();
+})();
+
+</script>
+</body></html>
