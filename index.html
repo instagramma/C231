@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f6f5ef">
-<meta name="study-release" content="3.150">
+<meta name="study-release" content="3.151">
 <title>Study Desk</title>
 <style>
 :root {
@@ -125,6 +125,73 @@ legend { font-size: clamp(1.05rem, 2.2vw, 1.24rem); font-weight: 645; padding: 0
   .brand-icon { display: none; }
 }
 .reader { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.ch8-quiz-status {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  margin-bottom: 0.7rem;
+}
+
+.ch8-quiz-status p {
+  margin: 0;
+}
+
+[data-ch8-quiz-clock] {
+  font-variant-numeric: tabular-nums;
+  margin-inline-start: 0.25rem;
+}
+
+.ch8-quiz-jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.75rem 0 1rem;
+}
+
+.ch8-quiz-jump button {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding-inline: 0.5rem;
+}
+
+.ch8-quiz-jump [data-ch8-answered] {
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+
+.ch8-quiz-jump [aria-current="step"] {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+
+.ch8-quiz-jump [aria-current="step"]:focus-visible {
+  outline-offset: 2px;
+}
+
+.ch8-quiz-molecule {
+  margin: 0.85rem 0;
+}
+
+.ch8-quiz-molecule img {
+  display: block;
+  width: min(100%, 24rem);
+  height: auto;
+  object-fit: contain;
+  object-position: left center;
+}
+
+.ch8-quiz-confirmation {
+  margin-top: 0.9rem;
+}
+
+[data-ch8-quiz-action]:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.ch8-quiz-title { font-size: clamp(1.95rem, 5.4vw, 3.6rem); }
 
 </style>
 </head>
@@ -778,6 +845,548 @@ window.studyActivity = (() => {
 
 </script>
 <script>
+window.STUDY_COURSES.chem.quizPractice = {
+  "title": "Chapter 8 quiz rehearsal",
+  "description": "Try the ten decisions with your notes closed. Predict the new bonds on paper before you choose an answer.",
+  "items": [
+    {
+      "id": "ch8-quiz-hbr-position",
+      "molecule": {
+        "smiles": "C/C=C(C)/CC",
+        "alt": "(2E)-3-Methylpent-2-ene, CH₃CH=C(CH₃)CH₂CH₃.",
+        "image": "data:image/png;base64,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"
+      },
+      "prompt": "Which major product forms when 3-methylpent-2-ene reacts with HBr alone?",
+      "choices": [
+        "2-Bromo-3-methylpentane",
+        "2,3-Dibromo-3-methylpentane",
+        "3-Bromo-3-methylpentane"
+      ],
+      "answer": 2,
+      "feedback": [
+        "Br at C2 would come from a secondary carbocation. Adding H to C2 instead gives a tertiary carbocation at C3.",
+        "HBr gives one new C–H bond and one new C–Br bond. Two new C–Br bonds would require Br₂.",
+        "H adds to C2, leaving the more stable tertiary carbocation at C3. Br⁻ attacks C3."
+      ]
+    },
+    {
+      "id": "ch8-quiz-peroxide",
+      "molecule": {
+        "smiles": "C=C(C)CCCC",
+        "alt": "2-Methylhex-1-ene, CH₂=C(CH₃)CH₂CH₂CH₂CH₃.",
+        "image": "data:image/png;base64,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"
+      },
+      "prompt": "With HBr and peroxide, which original alkene carbon receives Br?",
+      "choices": [
+        "Both alkene carbons",
+        "The terminal carbon at C1",
+        "The branched carbon at C2"
+      ],
+      "answer": 1,
+      "feedback": [
+        "One H and one Br add across C=C. Br enters first and the carbon radical takes H from HBr.",
+        "Br radical attaches to C1. This leaves the more stable radical at C2, which then gains H.",
+        "That is the usual placement with HBr alone. Peroxide starts a radical chain. Attaching Br at C1 leaves the more stable radical at C2."
+      ]
+    },
+    {
+      "id": "ch8-quiz-acid-charge",
+      "molecule": {
+        "smiles": "CC(C)=C(C)C",
+        "alt": "2,3-Dimethylbut-2-ene, (CH₃)₂C=C(CH₃)₂.",
+        "image": "data:image/png;base64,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"
+      },
+      "prompt": "During aqueous acid hydration, water has just bonded to the carbocation. What bonds and charge does its oxygen have before proton transfer?",
+      "choices": [
+        "One C bond, one H bond, and zero charge",
+        "One C bond, two H bonds, and zero charge",
+        "One C bond, two H bonds, and +1 charge"
+      ],
+      "answer": 2,
+      "feedback": [
+        "This describes the alcohol after deprotonation. The attacking water still has both H atoms immediately after it bonds.",
+        "Count the bonds on the attacking oxygen. Three bonds and one lone pair give oxygen a formal charge of +1.",
+        "The attacking water keeps both H atoms and gains a C bond. This three-bond oxygen is an oxonium ion with charge +1."
+      ]
+    },
+    {
+      "id": "ch8-quiz-acid-rearrangement",
+      "molecule": {
+        "smiles": "C=CC(C)CC",
+        "alt": "3-Methylpent-1-ene, CH₂=CHCH(CH₃)CH₂CH₃.",
+        "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAOwAAAB9CAYAAACh6Y/yAAAACXBIWXMAABolAAAaJQGH6LfgAAAIWklEQVR4nO3dS5AdYxwF8JOYhDwQCUHiTeJNlHi/ghQKsUoWWbC0sPHY2FhYhh1VSLaWVioUqijPIN4igiBCvAlCJOQho7p8U24m3T09957uPv8751d1q1LcOfdOd597u/vrrweDZhYG2n4DZladC2sWiAtrFogLaxaIC2sWiAtrFogLaxaIC2sWiAtrFogLaxaIC2sWiAtrFogLaxaIC2sWiAtrFogLaxaIC2s2FguL/rAAwHoA7wKY2/abGcPmpnWwPq2T8AZZPaMFxTYdwIMA9mTLNj12ArgHwKS239wYMikt850d62FPWjfTERitZ7SgmAYA3AZgc8cGMvyxEcDitt/oGLA4Leui9bA5ratsnYVD6xktKJ6rAazN2TA6v2U7Hy8CmNf2m+5D89KyHay4LtamdRcKrWe0oDiOBvBowQbyJoCLASwsKPM/6WcPb/uX6APZLu4DAHbnLOfs2PVGAOcCeKVgXT0B4EQEQesZLUjfFAD3AvgrZ+V/C+BWAOM7nj8h/befc57/G4C7Aezf4u8T1WiX6zgASwB8mfP8nan0B0EcrWe0IF1DK3xTzgrfDmAZgAO7/Cb4NGVbNdmey4dd7rlMTmXemvPz36UPgf1UVwStZ7QgTecBeK1kl+r4UWSdCuCZgqxnAZxe4+8R3Zy0vBnnBo5K5c47vn0HwKUQROsZLUjLrJKVmo3vXd5D9iIAGwp2z1YAOJT4e0Q3Le3B/J2zvL4GcEvaA+rGBQBWl3wYHwshtJ7RgnTG8bLdpj8KhgVuJ+02TUxZea/zC/F1ohqfyvhDzvLZls4lTGrgdZYBmAoBtJ7RgtqXffN9UXJi4uCavslXpGOw4a/7EYBrMfZcAeC9giGax0b5zXcmgIsqPG9q+hCo45ucgtYzWlB7zgHwUsvHlvMBvEo6Vo6q7Njy7S6OLZd0ZFU9zp2TPhTy1sPqtBvdClrPaEHNm1FhHK+Ns9Ff5byfHem9lp2Njmpy+nbbXnL2tnO4rKpHhmXtTnszh/VwUUxr4+i0ntGCmh3Hy44Rt5SM42XHmFHGe6Oqe3x0flqfeev4zrQdlBkoGe/dmtZRY+PotJ7RgjTG8WYixhVVb6UrqqLKrkBa1cAVSIwx8OkpY1cPGT2j9YwWVP90qycLNpAXAJwNXVcCWFNyEuYYxHFkyUm2jwFcV9PrjjQGfkaFjFMAPF2Q8VzFjK7RekYLqnccb0fOQt6Uzv5FMDT88GPO7/Fn2j07ALqGDkN+LxnGamIWzSLCGHhRxq46x9FpPaMFNbeBbwuwgRc5JOAHULaBf16ygVc5CcQ0kTAGPrHpDyBaz2hBPNkdBt7vk13IIieX7OI/D+Cstt9g2oV8qmQXMhsjbdMswhh4Y7v4tJ7Rguo/SXMJ+k92Em2d2Em0spM0nwlOdpg/whj4CRUzVvWYUYrWM1pQ7+N4/T4M0s0w1a8NDlMNDYP8VHKcrTqdcBxhDLxKRtfDVLSe0YJGr9YFFFDZhSCfALi+xte+CsAHBYch2Tf9EYhhMuHDvyyj6wtBaD2jBTW/G9OvskstXy4ZwjiN+FonlVzK9waACxHT0YQx8JEutRzVIRqtZ7Sganyx/OjOzm6saTLDlJKL5b9RuFhe6ATmghEyKk1moPWMFlTO09F6my64lTRdcFwq4/cld9+QmI4mNkQ4vtcMWs9oQcU84bt3s0e4y8JlFTLOB/B6yWHIcehv0whj4F1PyKf1jBZUz+Vk1nvpGGXvJ3MJl7nOHeGWN/tk0HpGC/qfb1pWr6q7tezd6X6zkDCRpPJN5Wg9owX9N453R8GUqGyM8a4KU6KsumzI6/6CXbwtBeO6O9LPjKXhsrqnak5I23ZRRtaJAVrPaEHA8pw3PDTpWGnaW7/J7rKwsmD3rPOxMj3XRn8zhBswsplpW8/LWE7rGS1o3ylk/tMWzbqm4DLHden/WTO3G8r70yNraD2jBQFL0/GS4vWmY8XAsKljG6L+8ag+uKHfktSFrBNLaT2jBZmKzt3j7N8mcMtcWs9oQabCheWazbgpPa1ntCBT4cIK/tkXWs9oQabChW13DDx3Gh+tZ7QgU+HC1i8r5X0FlyhuSncU2QutZ7QgU+HCNiebnvh4TmmzM8l7ofWMFmQqXNjmDb9E8ebhT6D1jBZkKlzYdmTj3Tel+bP7oPWMFmQqXFhBtJ7RgkyFCyuI1jNakKlwYQXRekYLMhUurCBaz2hBpsKFFUTrGS3IVLiwgmg9owWZChdWEK1ntCBT4cIKovWMFmQqXFhBtJ7RgkyFCyuI1jNakKlwYQXRekYLMhUurCBaz2hBpsKFFUTrGS3IVLiwgmg9owWZChdWEK1ntCBT4cIKovWMFmQqXFhBtJ7RgkyFCyuI1jNakKlwYQXRekYLMhUurCBaz2hBpsKFFUTrGS3IVLiwgmg9owWZChdWEK1ntCBT4cIKovWMFmQqXFhBtJ7RgkyFCyuI1jNakKlwYQXRekYLMhUurCBaz2hBpsKFFUTrGS3IVLiwgmg9owWZChdWEK1ntCBT4cIKovWMFmQqXFhBtJ7RgkyFCyuI1jNakKlwYQXRekYLMhUurCBaz2hBpsKFFUTrGS3IVLiwgmg9owWZChdWEK1ntCBT4cIKovWMFmQqXFhBtJ7RgkyFCyuI1jNakKlwYQXRekYLMhUurCBaz2hBpsKFFUTrGS3IVLiwgmg9owWZChdWEK1ntCBT8VC2faRH9m8TQOsZLchUzADwcHpk/zYBtJ6xgsysfi6sWSAurFkgLqxZIC6sWSAurFkgLqxZIC6sWSAurFkgLqxZIC6sWSAurFkgLqxZIC6sWSAurFkgLqxZIC6sWSAurNlgHP8C5GWiexLFqUoAAAAASUVORK5CYII="
+      },
+      "prompt": "What change can the first carbocation undergo before water attacks in the acid hydration of 3-methylpent-1-ene?",
+      "choices": [
+        "Water attacks C2 before any carbocation is formed.",
+        "Protonation already places the charge at C3, so it stays there.",
+        "H and its bond pair move from C3 to C2, moving the charge to C3."
+      ],
+      "answer": 2,
+      "feedback": [
+        "Acid hydration proceeds stepwise. Protonation first creates the carbocation, which can rearrange before water attacks.",
+        "Protonation changes the two carbons of C=C, C1 and C2. The first favored carbocation is at C2. A shift can then move the charge.",
+        "Adding H at C1 first places a secondary carbocation at C2. The C3–H bond supplies a hydride shift and the charge moves to the tertiary C3 site."
+      ]
+    },
+    {
+      "id": "ch8-quiz-hydroboration",
+      "molecule": {
+        "smiles": "C=C(C)C1CCCCC1",
+        "alt": "An alkene with terminal CH₂. The other alkene carbon holds a methyl group and a cyclohexyl group.",
+        "image": "data:image/png;base64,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"
+      },
+      "prompt": "The alkene has a terminal CH₂ and a second carbon attached to methyl and cyclohexyl. For 1. BH₃, THF  2. H₂O₂, OH⁻, which description fits the new H and OH?",
+      "choices": [
+        "OH goes on the terminal carbon. H and OH are added syn.",
+        "OH goes on the terminal carbon. H and OH are added anti.",
+        "OH goes on the branched alkene carbon. H and OH are added syn."
+      ],
+      "answer": 0,
+      "feedback": [
+        "OH ends up at the carbon that received B. The terminal carbon is less substituted, and the overall H/OH addition is syn.",
+        "The OH position is right. H and B join the same face during hydroboration. Oxidation keeps the placement of the bond to carbon.",
+        "The face relationship is syn. Boron initially joins the less substituted terminal carbon. Oxidation puts OH there."
+      ]
+    },
+    {
+      "id": "ch8-quiz-hydrogenation",
+      "molecule": {
+        "smiles": "CC1=C(C)CCCC1",
+        "alt": "1,2-Dimethylcyclohex-1-ene. Each alkene carbon carries a methyl group.",
+        "image": "data:image/png;base64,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"
+      },
+      "prompt": "H₂ and Pd add one H to each alkene carbon of 1,2-dimethylcyclohex-1-ene. In the product, how are the original two methyl groups related?",
+      "choices": [
+        "Trans",
+        "Cis",
+        "A mixture of cis and trans from attack on either face"
+      ],
+      "answer": 1,
+      "feedback": [
+        "Each methyl ends up on the opposite face from the new H at its own carbon. Since the two H atoms arrive syn, the two methyl groups are cis.",
+        "The incoming H atoms add from the same face. The two original methyl groups sit together on the other face, giving the cis product.",
+        "Hydrogen can arrive on either face, and each addition still puts both H atoms on the same face. Both routes keep the methyl groups cis."
+      ]
+    },
+    {
+      "id": "ch8-quiz-halohydrin",
+      "molecule": {
+        "smiles": "CC/C=C(C)/C(C)C",
+        "alt": "An E alkene. One alkene carbon has H and ethyl. The other alkene carbon has methyl and isopropyl.",
+        "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAR4AAAC1CAYAAACJZZBPAAAACXBIWXMAABolAAAaJQGH6LfgAAALXklEQVR4nO3dS6xkRR3H8d8M4yCKIqD4QBSiAzoGwSGoMaMEncRHMGw0LiAs2cpOE2OCLpDgwrBwgTGIstOEjYoSn/jAJwF8iw8UEQEVFZXxNVxyMtWm05xTfbr7V3Wqqr+f5K7mzv/27b797XPqVp+rHQDITLm/IAAQHgDZER4A2REeANkRHgDZER4A2REeANkRHgDZER4A2REeANkRHgDZER4A2REeANkRHgDZER4A2REeANkRHgD1hkdtOE7SrZKOSPrA1DcGKI2tF7ZBbbiou2/Dx5EQIgCBrRe2QW14+1x4uo8Tp75BQElsvbANagPhASJsvbANagPhASJsvbANagPhASJsvbANagPhASJsvbANagPhASJsvbANagPhASJsvbANagPhASJsvbANagPhASJsvbANagPhASJsvbANagPhASJsvbANagPhASJsvbANagPhASJsvbANagPhASJsvbANagPhASJsvbANagPhASJsvbANagPhASJsvbANagPhASJsvbANagPhASJsvbANagPhASJsvbANagPhASJsvbANagPhASJsvbANagPhASJsvbANagPhASJsvbANagPhASJsvbANagPhASJsvbANagPhASJsvbANagPhASJsvbANagPhASJsvbANagPhASJsvbANagPhASJsvbANagPhASJsvbANagPhASJsvbANagPhASJsvbANagPhASJsvbANagPhASJsvbANagPhASJsvbANagPhASJsvbANagPhASJsvbANagPhASJsvbANagPhASJsvbANagPhASJsvbANagPhASJsvbANagPhASJsvbANagPhASJsvbANagPhASJsvbANagPhASJsvbANagPhASJsvbANagPhASJsvbANagPhASJsvbANagPhASJsvbANagPhASJsvbANagPhASJsvbANagPhASJsvbANagPhKceZkj4o6Zypb8iWe4qki8PjQXgSeIakL3T37dzHFZKOSfHFMGivpHdLOhIeg8ckXRWeAMhnl6RLJN0XHofDkvbbDlRsg+rVheVySQ8tRGf2cYekC6a+kVvirZLuHngcfivpHeEJgbTOl3Rbz2Nwqa0XtkF1uiCEZWfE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"
+      },
+      "prompt": "With Br₂ in water, the alkene has H and ethyl on one end, and methyl and isopropyl on the other. Where does OH go and how is it related to Br?",
+      "choices": [
+        "OH goes on the end carrying methyl and isopropyl. Br and OH add syn.",
+        "OH goes on the end carrying H and ethyl. Br and OH add anti.",
+        "OH goes on the end carrying methyl and isopropyl. Br and OH add anti."
+      ],
+      "answer": 2,
+      "feedback": [
+        "The OH placement is right. Water attacks from the face opposite the bromonium bridge, giving anti addition.",
+        "The anti relationship is right. Water favors the more substituted carbon in the bromonium bridge. That carbon holds methyl and isopropyl.",
+        "Water attacks the more substituted bridged carbon. It opens the bridge from behind, so OH and Br join opposite faces."
+      ]
+    },
+    {
+      "id": "ch8-quiz-ring-cleavage",
+      "molecule": {
+        "smiles": "CCC1=CCCCC1",
+        "alt": "1-Ethylcyclohex-1-ene. One alkene carbon carries ethyl and the other carries H.",
+        "image": "data:image/png;base64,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"
+      },
+      "prompt": "What kind of product forms when 1-ethylcyclohex-1-ene undergoes 1. O₃  2. (CH₃)₂S?",
+      "choices": [
+        "Two separate organic molecules, each ending in an aldehyde.",
+        "One open chain containing a ketone and a carboxylic acid.",
+        "One open chain containing a ketone and an aldehyde."
+      ],
+      "answer": 2,
+      "feedback": [
+        "Cutting the C=C opens the ring. The carbon chain on the other side still connects the former alkene carbons.",
+        "The ring opens to one chain. Dimethyl sulfide is a reductive workup, so the aldehyde end remains an aldehyde.",
+        "The ring opens but stays connected by its other bonds. The ethyl-bearing carbon forms a ketone, and the H-bearing carbon forms an aldehyde."
+      ]
+    },
+    {
+      "id": "ch8-quiz-reverse-cleavage",
+      "molecule": {
+        "smiles": "CCC=O.CCC(C)=O",
+        "alt": "The disconnected carbonyl products propanal and butan-2-one.",
+        "image": "data:image/png;base64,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"
+      },
+      "prompt": "Reductive ozonolysis gave propanal and butan-2-one. Which starting alkene has the connectivity that would give those two fragments?",
+      "choices": [
+        "3-Methylhex-2-ene",
+        "3-Methylhex-3-ene",
+        "Hex-3-ene"
+      ],
+      "answer": 1,
+      "feedback": [
+        "This alkene has the same total carbon count, but the double bond cuts at different positions. Its H-bearing alkene carbon would give ethanal.",
+        "Reconnect the carbonyl carbons by C=C. One end retains H and ethyl. The other retains methyl and ethyl. That gives 3-methylhex-3-ene.",
+        "Hex-3-ene would give two propanal molecules. The butan-2-one fragment needs an alkene carbon with both methyl and ethyl attached."
+      ]
+    },
+    {
+      "id": "ch8-quiz-reverse-alcohol",
+      "molecule": {
+        "smiles": "OCC(CC)CC",
+        "alt": "2-Ethylbutan-1-ol, HOCH₂CH(CH₂CH₃)₂.",
+        "image": "data:image/png;base64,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"
+      },
+      "prompt": "Which alkene gives 2-ethylbutan-1-ol after 1. BH₃, THF  2. H₂O₂, OH⁻?",
+      "choices": [
+        "3-Methylpent-1-ene",
+        "Hex-1-ene",
+        "2-Ethylbut-1-ene"
+      ],
+      "answer": 2,
+      "feedback": [
+        "This starting alkene also gives a terminal OH, but its branch is one carbon farther away from that OH than the branch point in the target.",
+        "Hex-1-ene gives a straight-chain alcohol. The target has two ethyl branches attached to the carbon next to CH₂OH.",
+        "The terminal carbon becomes CH₂OH. Its neighboring carbon keeps its two ethyl groups. Restore C=C between those carbon atoms."
+      ]
+    },
+    {
+      "id": "ch8-quiz-acid-charge-review",
+      "reviewOf": "ch8-quiz-acid-charge",
+      "molecule": {
+        "smiles": "CC1=CCCCC1",
+        "alt": "1-Methylcyclohex-1-ene.",
+        "image": "data:image/png;base64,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"
+      },
+      "prompt": "After water attacks during the aqueous acid hydration of 1-methylcyclohex-1-ene, which next step gives a neutral alcohol?",
+      "choices": [
+        "Move the whole water group to the neighboring carbon.",
+        "Another water molecule removes one H from the attached positively charged oxygen.",
+        "Send the C–O bond pair to oxygen and let water leave."
+      ],
+      "answer": 1,
+      "feedback": [
+        "The desired C–O bond is already formed. The remaining change is removing a proton from the attached oxygen.",
+        "Deprotonation returns the O–H bond pair to the attached oxygen. That oxygen has two bonds and is neutral in the alcohol.",
+        "Breaking C–O would remove the group needed for the alcohol. Keep C–O and break one O–H bond."
+      ]
+    },
+    {
+      "id": "ch8-quiz-halohydrin-review",
+      "reviewOf": "ch8-quiz-halohydrin",
+      "molecule": {
+        "smiles": "CCCC1=CCCC1",
+        "alt": "1-Propylcyclopent-1-ene, with a propyl group connected to one alkene carbon.",
+        "image": "data:image/png;base64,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"
+      },
+      "prompt": "With Br₂ in water, where does OH go on 1-propylcyclopent-1-ene, and how is it related to Br on the ring?",
+      "choices": [
+        "On the propyl-bearing carbon, trans to Br.",
+        "On the propyl-bearing carbon, cis to Br.",
+        "On the other original alkene carbon, trans to Br."
+      ],
+      "answer": 0,
+      "feedback": [
+        "The more substituted bridged carbon carries propyl. Water attacks it from the back. On this ring the anti opening gives trans OH and Br.",
+        "Water does favor the propyl-bearing carbon. Backside opening of the bridge places OH on the face opposite Br.",
+        "Backside opening does give a trans relationship. Compare the substitutions at the two bridged carbons to place OH on the propyl-bearing one."
+      ]
+    }
+  ]
+};
+
+</script>
+<script>
+(() => {
+  'use strict';
+
+  const secondsLimit = 30 * 60;
+  const escape = (value) => String(value ?? '').replace(/[&<>"']/g, (match) =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[match]);
+  const action = (label, name, attrs = '', style = 'button') =>
+    `<button type="button" class="${style}" data-ch8-quiz-action="${name}" ${attrs}>${escape(label)}</button>`;
+
+  window.createChapterQuiz = ({ data, storage, testMode = false }) => {
+    const items = data.items.filter((item) => !item.reviewOf);
+    const reviewItems = new Map(data.items.filter((item) => item.reviewOf).map((item) => [item.reviewOf, item]));
+    const empty = () => ({ version: 1, startedAt: null, graded: false, position: 0, answers: {}, repair: {} });
+    let state = empty();
+    let confirmation = false;
+    let timer = null;
+
+    function isChoice(item, value) {
+      return Number.isInteger(value) && value >= 0 && value < item.choices.length;
+    }
+
+    // Saved answer IDs survive reordering. Only known questions and choices are restored.
+    try {
+      const saved = testMode ? null : storage?.load();
+      if (saved?.version === 1 && Number.isFinite(saved.startedAt)) {
+        state.startedAt = saved.startedAt;
+        state.graded = saved.graded === true;
+        state.position = Number.isInteger(saved.position) && items[saved.position] ? saved.position : 0;
+        state.answers = Object.fromEntries(items.flatMap((item) => {
+          const answer = saved.answers?.[item.id];
+          return isChoice(item, answer) ? [[item.id, answer]] : [];
+        }));
+        if (state.graded) {
+          state.repair = Object.fromEntries([...reviewItems.values()].flatMap((item) => {
+            const answer = saved.repair?.[item.id];
+            return isChoice(item, answer) ? [[item.id, answer]] : [];
+          }));
+        }
+      }
+    } catch {
+      // An invalid or unavailable saved attempt leaves a new quiz ready to start.
+    }
+
+    function save() {
+      if (!testMode) {
+        try {
+          storage?.save({ ...state, answers: { ...state.answers }, repair: { ...state.repair } });
+        } catch {
+          // The current attempt remains available in memory.
+        }
+      }
+    }
+
+    const isAnswered = (item) => isChoice(item, state.answers[item.id]);
+    const blankCount = () => items.filter((item) => !isAnswered(item)).length;
+    const secondsLeft = () => state.startedAt === null ? secondsLimit :
+      Math.max(0, Math.min(secondsLimit, secondsLimit - Math.floor((Date.now() - state.startedAt) / 1000)));
+    const formatTime = (seconds) => `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+
+    function updateClock() {
+      const clock = document.querySelector('[data-ch8-quiz-clock]');
+      const note = document.querySelector('[data-ch8-quiz-time-up]');
+      if (!clock) return;
+      const seconds = secondsLeft();
+      clock.textContent = formatTime(seconds);
+      if (note) note.hidden = seconds !== 0;
+      if (!seconds) stopClock();
+    }
+
+    function startClock() {
+      stopClock();
+      if (state.startedAt !== null && !state.graded) {
+        updateClock();
+        if (secondsLeft() > 0) timer = setInterval(updateClock, 1000);
+      }
+    }
+
+    function stopClock() {
+      if (timer !== null) clearInterval(timer);
+      timer = null;
+    }
+
+    function stimulus(item) {
+      const molecule = item.molecule;
+      const image = typeof molecule?.image === 'string' &&
+        /^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(molecule.image);
+      return `${image ? `<figure class="ch8-quiz-molecule"><img src="${molecule.image}" alt="${escape(molecule.alt)}"></figure>` :
+        molecule?.alt ? `<p class="hint">${escape(molecule.alt)}</p>` : ''}
+        ${item.reagents ? `<p><strong>Reagents</strong> ${escape(item.reagents)}</p>` : ''}`;
+    }
+
+    function jumpButtons() {
+      return `<nav class="ch8-quiz-jump" aria-label="Jump to a quiz question">
+        ${items.map((item, index) => action(index + 1, 'jump',
+          `data-position="${index}" aria-label="Question ${index + 1}${isAnswered(item) ? ', answered' : ', blank'}" ${index === state.position ? 'aria-current="step"' : ''}${isAnswered(item) ? ' data-ch8-answered' : ''}`,
+          'button secondary')).join('')}
+      </nav>`;
+    }
+
+    function repairBody(item) {
+      const choice = state.repair[item.id];
+      const checked = isChoice(item, choice);
+      return `<fieldset>
+          <legend>${escape(item.prompt)}</legend>
+          ${stimulus(item)}
+          ${item.choices.map((label, index) => `<label class="choice">
+            <input type="radio" name="repair-${escape(item.id)}" data-ch8-repair-choice value="${index}" ${choice === index ? 'checked' : ''} ${checked ? 'disabled' : ''}>
+            <span>${escape(label)}</span>
+          </label>`).join('')}
+        </fieldset>
+        ${checked ? `<div class="feedback${choice === item.answer ? '' : ' miss'}" data-ch8-repair-result tabindex="-1">
+          <strong>${choice === item.answer ? 'Correct' : 'Check this step'}</strong>
+          <p>${escape(item.feedback?.[choice])}</p>
+          ${choice !== item.answer ? `<p><strong>Correct answer</strong> ${escape(item.choices[item.answer])}</p>` : ''}
+        </div>` : `<p class="error" data-ch8-repair-error role="status"></p>
+          <div class="actions">${action('Check this answer', 'check-repair')}</div>`}`;
+    }
+
+    function checkRepair(target) {
+      const card = target.closest('[data-ch8-repair]');
+      const item = reviewItems.get(card?.dataset.ch8Repair);
+      const base = items.find((candidate) => candidate.id === item?.reviewOf);
+      if (!state.graded || !base || state.answers[base.id] === base.answer || isChoice(item, state.repair[item.id])) return;
+      const input = card.querySelector('[data-ch8-repair-choice]:checked');
+      if (!input || !isChoice(item, Number(input.value))) {
+        card.querySelector('[data-ch8-repair-error]').textContent = 'Choose an answer first.';
+        return;
+      }
+      state.repair[item.id] = Number(input.value);
+      save();
+      const body = card.querySelector('[data-ch8-repair-body]');
+      body.innerHTML = repairBody(item);
+      body.querySelector('[data-ch8-repair-result]')?.focus();
+    }
+
+    function reviewAnswers() {
+      const answered = items.length - blankCount();
+      const correct = items.filter((item) => state.answers[item.id] === item.answer).length;
+      return `<section class="practice" aria-labelledby="ch8-quiz-results">
+        <h2 id="ch8-quiz-results" tabindex="-1">${correct} of ${items.length} correct</h2>
+        <p>${answered} of ${items.length} answered · ${items.length - answered} blank</p>
+        ${items.map((item, index) => {
+          const choice = state.answers[item.id];
+          const outcome = !isAnswered(item) ? 'Blank' : choice === item.answer ? 'Correct' : 'Missed';
+          const feedback = Array.isArray(item.feedback)
+            ? item.feedback[isAnswered(item) ? choice : item.answer]
+            : item.feedback;
+          const repair = outcome === 'Correct' ? null : reviewItems.get(item.id);
+          const repairChecked = repair && isChoice(repair, state.repair[repair.id]);
+          return `<details ${repairChecked ? 'open' : ''}>
+            <summary>Question ${index + 1} · ${outcome}</summary>
+            <p>${escape(item.prompt)}</p>
+            ${stimulus(item)}
+            <p><strong>Your answer</strong> ${isAnswered(item) ? escape(item.choices[choice]) : 'Blank'}</p>
+            <p><strong>Correct answer</strong> ${escape(item.choices[item.answer])}</p>
+            ${feedback ? `<p>${escape(feedback)}</p>` : ''}
+            ${repair ? `<details data-ch8-repair="${escape(item.id)}" ${repairChecked ? 'open' : ''}>
+              <summary>Try a new question</summary>
+              <p>This practice leaves your quiz score unchanged.</p>
+              <div data-ch8-repair-body>${repairBody(repair)}</div>
+            </details>` : ''}
+          </details>`;
+        }).join('')}
+        <div class="actions">${action('Start a new attempt', 'restart', '', 'button secondary')}</div>
+      </section>`;
+    }
+
+    function render() {
+      const header = `<a class="back" href="#chem">‹ Chemistry</a>
+        <span class="eyebrow">CHEM 231</span>
+        <h1 class="ch8-quiz-title">${escape(data.title || 'Chapter 8 quiz rehearsal')}</h1>
+        ${state.startedAt === null && data.description ? `<p class="lead">${escape(data.description)}</p>` : ''}`;
+
+      if (!items.length) return `${header}<p class="lead">No questions are available.</p>`;
+      if (state.graded) return header + reviewAnswers();
+      if (state.startedAt === null) {
+        return `${header}<section class="practice">
+          <h2>${items.length} questions · 30 minutes</h2>
+          <p>Work out each answer on paper. You can jump to any question and change your answers until you grade the quiz.</p>
+          <p>When time runs out, you can continue or grade your answers.</p>
+          <div class="actions">${action('Start 30-minute quiz', 'start')}</div>
+        </section>`;
+      }
+
+      const item = items[state.position];
+      const seconds = secondsLeft();
+      const blanks = blankCount();
+      const count = `${items.length - blanks} of ${items.length} answered`;
+      return `${header}<section class="practice" aria-label="Quiz questions">
+        <div class="ch8-quiz-status">
+          <p><strong>Time left</strong> <span data-ch8-quiz-clock>${formatTime(seconds)}</span></p>
+          <p data-ch8-quiz-count>${count}</p>
+        </div>
+        <p role="status" data-ch8-quiz-time-up ${seconds ? 'hidden' : ''}>Time is up. You can still review and grade your answers.</p>
+        ${jumpButtons()}
+        <fieldset>
+          <legend id="ch8-quiz-question" tabindex="-1">Question ${state.position + 1} of ${items.length}. ${escape(item.prompt)}</legend>
+          ${stimulus(item)}
+          ${item.choices.map((choice, index) => `<label class="choice">
+            <input type="radio" name="ch8-quiz-choice" data-ch8-quiz-choice value="${index}" ${state.answers[item.id] === index ? 'checked' : ''}>
+            <span>${escape(choice)}</span>
+          </label>`).join('')}
+        </fieldset>
+        <div class="actions">
+          ${action('Previous', 'previous', state.position === 0 ? 'disabled' : '', 'button secondary')}
+          ${action('Next', 'next', state.position === items.length - 1 ? 'disabled' : '', 'button secondary')}
+          ${action('Grade quiz', 'grade', confirmation ? 'aria-expanded="true" aria-controls="ch8-quiz-confirm"' : '')}
+        </div>
+        ${confirmation ? `<div id="ch8-quiz-confirm" class="practice ch8-quiz-confirmation">
+          <h2 tabindex="-1">${blanks} ${blanks === 1 ? 'question is' : 'questions are'} blank</h2>
+          <p>Blank answers count as incorrect. Grade now or go back to the unanswered questions.</p>
+          <div class="actions">
+            ${action('Go to first blank', 'first-blank', '', 'button secondary')}
+            ${action('Grade with blanks', 'confirm-grade')}
+          </div>
+        </div>` : ''}
+      </section>`;
+    }
+
+    function handleClick(event) {
+      const target = event.target.closest('[data-ch8-quiz-action]');
+      if (!target || target.disabled) return false;
+      const name = target.dataset.ch8QuizAction;
+      if (name === 'check-repair') {
+        checkRepair(target);
+        return false;
+      }
+      if (name === 'start') {
+        if (state.startedAt !== null || !items.length) return false;
+        state.startedAt = Date.now();
+      } else if (name === 'restart') {
+        if (!state.graded) return false;
+        state = empty();
+      } else if (state.startedAt === null || state.graded) {
+        return false;
+      } else if (name === 'grade' || name === 'confirm-grade') {
+        if (name === 'grade' && blankCount()) {
+          confirmation = true;
+          return true;
+        }
+        if (name === 'confirm-grade' && !confirmation) return false;
+        state.graded = true;
+        stopClock();
+      } else {
+        let index;
+        if (name === 'previous') index = state.position - 1;
+        if (name === 'next') index = state.position + 1;
+        if (name === 'jump') index = Number(target.dataset.position);
+        if (name === 'first-blank') index = items.findIndex((item) => !isAnswered(item));
+        if (!Number.isInteger(index) || !items[index]) return false;
+        state.position = index;
+      }
+      confirmation = false;
+      save();
+      return true;
+    }
+
+    function handleChange(event) {
+      const input = event.target;
+      if (!input.matches('[data-ch8-quiz-choice]') || !input.checked || state.startedAt === null || state.graded) return false;
+      const item = items[state.position];
+      const choice = Number(input.value);
+      if (!isChoice(item, choice)) return false;
+      state.answers[item.id] = choice;
+      save();
+
+      const count = document.querySelector('[data-ch8-quiz-count]');
+      if (count) count.textContent = `${items.length - blankCount()} of ${items.length} answered`;
+      const position = document.querySelector(`[data-ch8-quiz-action="jump"][data-position="${state.position}"]`);
+      if (position) {
+        position.setAttribute('data-ch8-answered', '');
+        position.setAttribute('aria-label', `Question ${state.position + 1}, answered`);
+      }
+      if (confirmation) {
+        confirmation = false;
+        document.querySelector('#ch8-quiz-confirm')?.remove();
+        const grade = document.querySelector('[data-ch8-quiz-action="grade"]');
+        grade?.removeAttribute('aria-expanded');
+        grade?.removeAttribute('aria-controls');
+      }
+      return false;
+    }
+
+    const isInProgress = () => state.startedAt !== null && !state.graded;
+    return { render, handleClick, handleChange, startClock, stopClock, isInProgress };
+  };
+})();
+
+</script>
+<script>
+
 (() => {
   'use strict';
 
@@ -785,6 +1394,9 @@ window.studyActivity = (() => {
   const activity = window.studyActivity;
   const main = document.querySelector('#main');
   const storeKey = 'gabe-study-desk-v1';
+  const quizStoreKey = 'gabe-chapter8-quiz-v1';
+  const localWiley = window.STUDY_DESK_PRIVATE === true && location.protocol === 'file:';
+  const chapterPractice = './chem231-start.html#chapter-practice';
   const day = 24 * 60 * 60 * 1000;
   const keys = ['chem/drill', 'chem/yield', 'physics/drill'];
   const initial = () => ({ version: 1, sessions: {}, review: {}, seen: {}, last: null });
@@ -910,6 +1522,36 @@ window.studyActivity = (() => {
     }).length;
   }
 
+  const quiz = window.createChapterQuiz({
+    data: courses.chem.quizPractice,
+    testMode,
+    storage: {
+      load: () => read(quizStoreKey),
+      save: (attempt) => {
+        try {
+          localStorage.setItem(quizStoreKey, JSON.stringify(attempt));
+        } catch {
+          saving = false;
+          storageMessage();
+        }
+      },
+    },
+  });
+
+  const fullChapter = {
+    id: 'whole-chapter8',
+    title: 'Chapter 8 and 9 practice',
+    description: 'Choose a reaction lesson, or open Whole problems to draw a complete answer before checking it.',
+    label: 'Open Chapter 8 practice',
+    href: chapterPractice,
+  };
+  const wileyGuide = {
+    title: 'Chapter 8 Wiley homework',
+    description: 'Find the 8A or 8B question you’re working on and open a first-step hint if you get stuck.',
+    label: 'Open private homework guide',
+    href: './wiley-homework.html',
+  };
+
   function actionCard(course, data) {
     return `<section class="focus-card section ${course.id}">
       <div><h2>${html(data.title)}</h2><p>${html(data.description)}</p></div>
@@ -929,26 +1571,37 @@ window.studyActivity = (() => {
     const due = reviewEntries().filter((entry) => entry.due <= Date.now()).length;
     const summary = current
       ? { title: practice(current).title, description: 'Pick up where you left off.', label: 'Continue practice', href: `#${current}` }
-      : due > 0
-        ? { title: 'Practice again', description: `${due} ${due === 1 ? 'question is' : 'questions are'} ready for another try.`, label: 'Open review', href: '#review' }
-        : null;
+      : quiz.isInProgress()
+        ? { title: 'Chapter 8 quiz rehearsal', description: 'Your selected answers and place are saved.', label: 'Resume quiz', href: '#chem/quiz' }
+        : due > 0
+          ? { title: 'Practice again', description: `${due} ${due === 1 ? 'question is' : 'questions are'} ready for another try.`, label: 'Open review', href: '#review' }
+          : null;
 
     return `${intro('What are you studying?', 'Choose a course to start a problem or review a topic.')}
+      ${localWiley ? actionCard(courses.chem, wileyGuide) : ''}
+      ${summary ? `<section class="resume section"><div><h2>${html(summary.title)}</h2><p>${html(summary.description)}</p></div>${link(summary.label, summary.href, 'button secondary')}</section>` : ''}
       <div class="subjects section">
         <a class="subject-card chem" href="#chem"><div><span class="eyebrow">CHEM 231</span><h2>Organic Chemistry</h2><p>Alkene reactions, lab exam prep, and percent yield.</p></div><span class="go">Open Chemistry <span aria-hidden="true">↗</span></span></a>
         <a class="subject-card physics" href="#physics"><div><span class="eyebrow">PHYS 210</span><h2>Physics</h2><p>Mechanics problems, equation practice, and presentation rehearsal.</p></div><span class="go">Open Physics <span aria-hidden="true">↗</span></span></a>
-      </div>
-      ${summary ? `<section class="resume section"><div><h2>${html(summary.title)}</h2><p>${html(summary.description)}</p></div>${link(summary.label, summary.href, 'button secondary')}</section>` : ''}`;
+      </div>`;
   }
 
   function coursePage(course) {
     const count = course.id === 'chem' ? legacyChemCount() : 0;
-    const featured = course.id === 'chem' && course.yieldPractice
-      ? { title: 'Percent yield, step by step', description: 'See one example, then try a new one. Build up to finding the theoretical yield from the starting materials.', label: 'Practice percent yield', href: '#chem/yield' }
-      : course.primary;
-    const primaryActivities = course.activities.filter((activity) =>
+    const chemistry = course.id === 'chem';
+    const quizAction = {
+      title: 'Chapter 8 quiz rehearsal',
+      description: 'Ten questions in 30 minutes. Answers stay hidden until you grade the whole set.',
+      label: 'Open the quiz rehearsal',
+      href: '#chem/quiz',
+    };
+    const featured = chemistry ? (localWiley ? wileyGuide : quizAction) : course.primary;
+    const offered = chemistry
+      ? [...(localWiley ? [quizAction] : []), fullChapter, ...course.activities.filter((activity) => activity.href !== chapterPractice)]
+      : course.activities;
+    const primaryActivities = offered.filter((activity) =>
       !['Review', 'Drawing', 'Reference', 'Workspace'].includes(activity.category) && activity.href !== featured.href);
-    const otherActivities = course.activities.filter((activity) => !primaryActivities.includes(activity) && activity.href !== featured.href);
+    const otherActivities = offered.filter((activity) => !primaryActivities.includes(activity) && activity.href !== featured.href);
 
     return `${back('All courses', '#home')}${intro(course.name, course.lead, course.code)}
       ${actionCard(course, featured)}
@@ -1063,6 +1716,7 @@ window.studyActivity = (() => {
     if (route === 'home') main.innerHTML = home();
     else if (section === 'review') main.innerHTML = reviewPage(page);
     else if (route === 'physics/rehearsal') main.innerHTML = rehearsalPage();
+    else if (route === 'chem/quiz') main.innerHTML = quiz.render();
     else if (keys.includes(route)) main.innerHTML = practicePage(route);
     else main.innerHTML = coursePage(courses[section]);
 
@@ -1077,6 +1731,8 @@ window.studyActivity = (() => {
     markVisibleExample();
     const title = main.querySelector('h1');
     document.title = route === 'home' ? 'Study Desk' : `${title.textContent} · Study Desk`;
+    if (route === 'chem/quiz') quiz.startClock();
+    else quiz.stopClock();
     if (focus) main.focus({ preventScroll: true });
   }
 
@@ -1089,7 +1745,7 @@ window.studyActivity = (() => {
 
   function navigate() {
     const hash = location.hash.slice(1);
-    const available = ['home', 'chem', 'physics', 'physics/rehearsal', ...keys.filter(practice)];
+    const available = ['home', 'chem', 'physics', 'physics/rehearsal', 'chem/quiz', ...keys.filter(practice)];
     route = available.includes(hash) || /^review(?:\/[a-z0-9-]+)?$/.test(hash) ? hash : 'home';
     if (route !== lastRoute) reviewResult = null;
     const changed = lastRoute !== undefined && lastRoute !== route;
@@ -1160,6 +1816,14 @@ window.studyActivity = (() => {
       main.focus();
       return;
     }
+    if (route === 'chem/quiz') {
+      if (quiz.handleClick(event)) {
+        render();
+        const focusTarget = main.querySelector('#ch8-quiz-confirm h2, #ch8-quiz-question, #ch8-quiz-results');
+        (focusTarget ?? main).focus();
+      }
+      return;
+    }
     const target = event.target.closest('[data-action]');
     if (!target || !keys.includes(route)) return;
     const session = resumeSession(route);
@@ -1188,6 +1852,9 @@ window.studyActivity = (() => {
     (newQuestion ?? main).focus();
   });
 
+  document.addEventListener('change', (event) => {
+    if (route === 'chem/quiz') quiz.handleChange(event);
+  });
   document.addEventListener('visibilitychange', markVisibleExample);
   main.addEventListener('toggle', (event) => {
     if (event.target.matches('[data-worked-example]')) markVisibleExample();
