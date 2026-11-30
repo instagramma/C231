@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#0B0F1A">
 <title>PHYS 210 · Physics Bootcamp</title>
 <!--
@@ -1085,11 +1085,120 @@ textarea.report{
 
 .exam-equation small{display:block;color:var(--muted-tx)}
 </style>
+<style id="study-desk-course-shell">
+.study-course-banner {
+  --course-ink: #172c29;
+  --course-link: #163e33;
+  --course-fill: #dfede2;
+  --course-line: #c4d4c7;
+  display: block;
+  padding: 0;
+  background: #fffefb;
+  color: var(--course-ink);
+  border-bottom: 1px solid #d9dfd6;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  font-family: "Avenir Next", Avenir, system-ui, sans-serif;
+}
+.study-course-banner.physics {
+  --course-ink: #2d2847;
+  --course-link: #453b6c;
+  --course-fill: #e6e6f7;
+  --course-line: #cfcde3;
+}
+.study-course-inner {
+  box-sizing: border-box;
+  max-width: 72rem;
+  min-height: 4rem;
+  margin-inline: auto;
+  padding: .35rem clamp(.75rem, 4vw, 2rem);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 1.2rem;
+  row-gap: .15rem;
+}
+.study-course-trail,
+.study-course-status {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 .6rem;
+}
+.study-course-banner .study-course-back,
+.study-course-banner .study-course-home {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--course-link);
+  text-decoration: none;
+  font-weight: 700;
+}
+.study-course-banner .study-course-back {
+  padding: .2rem .65rem;
+  gap: .35rem;
+  font: 700 .91rem/1.25 "Avenir Next", Avenir, system-ui, sans-serif;
+  background: var(--course-fill);
+  color: var(--course-link);
+  border: 1px solid var(--course-line);
+  border-radius: .55rem;
+  box-shadow: none;
+}
+.study-course-banner .study-course-back:hover {
+  border-color: currentColor;
+}
+.study-course-banner .study-course-home:hover {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.study-course-banner a:focus-visible {
+  outline: 3px solid #4970b3;
+  outline-offset: 3px;
+}
+.study-course-banner .study-course-title {
+  margin: 0;
+  color: var(--course-ink);
+  font: 500 clamp(1.12rem, 3vw, 1.55rem)/1.17 Georgia, serif;
+  letter-spacing: -.03em;
+}
+.study-course-code,
+.study-course-banner #syncdot,
+.study-course-banner .countdown {
+  color: var(--course-link);
+  font: 670 .77rem/1.35 "Avenir Next", Avenir, system-ui, sans-serif;
+}
+.study-course-code {
+  white-space: nowrap;
+}
+.study-course-banner .countdown {
+  background: var(--course-fill);
+  padding: .24rem .5rem;
+  border: 1px solid var(--course-line);
+  border-radius: .5rem;
+}
+.study-course-banner .countdown:empty { display: none; }
+@media (max-width: 32rem) {
+  .study-course-inner { column-gap: .6rem; }
+  .study-course-trail,
+  .study-course-status { gap: 0 .45rem; }
+  .study-course-status { padding-block: .1rem .25rem; }
+}
+</style>
 </head>
 <body>
-<header>
-  <h1><span class="flask">🚀</span>PHYS 210 · Physics Bootcamp</h1>
-  <span style="display:flex;gap:8px;align-items:baseline"><a class="menubtn" id="menubtn" href="./">⌂ Menu</a><span id="syncdot" style="font-family:var(--mono);font-size:.68rem;color:#F2B705">◌ syncing…</span><span class="countdown" id="countdown"></span></span>
+<header class="study-course-banner physics">
+  <div class="study-course-inner">
+    <div class="study-course-trail">
+      <a class="menubtn study-course-back" id="menubtn" href="./#physics"><span aria-hidden="true">&larr;</span> Study Desk</a>
+      <h1 class="study-course-title">Physics</h1>
+      <span class="study-course-code">PHYS 210</span>
+    </div>
+    <div class="study-course-status">
+      <span id="syncdot">◌ syncing…</span><span class="countdown" id="countdown"></span>
+    </div>
+  </div>
 </header>
 <main id="view"></main>
 <nav id="nav"></nav>

@@ -1,139 +1,1076 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Gabe's Study OS · Fall 2026</title>
-<!--
-  ============================================================
-  STUDY OS — MAIN MENU  ·  v1.0  ·  built 2026-08-10
-  Root of instagramma.github.io/C231 — the hub both course
-  apps link back to. Course cards read each app's saved
-  progress straight from localStorage (same origin), so the
-  menu is live with zero network calls and zero dependencies.
-  Apps: chem231.html (teal) · phys210.html (blue)
-  ============================================================
--->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f6f5ef">
+<meta name="study-release" content="3.149">
+<title>Study Desk</title>
 <style>
-  :root{
-    --paper:#F7F4EC;
-    --ink:#20241F;
-    --teal:#0E7C6B;
-    --blue:#2E5EAA;
-    --coral:#E4572E;
-    --gold:#F2B705;
-    --ok:#2E7D32;
-    --shadow:4px 4px 0 var(--ink);
-    --shadow-sm:2px 2px 0 var(--ink);
-    --serif:"Iowan Old Style","Palatino","Georgia",serif;
-    --mono:"SF Mono","Menlo","Consolas",monospace;
-    --sans:-apple-system,"Segoe UI","Helvetica Neue",sans-serif;
-  }
-  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-  body{
-    background:var(--paper);
-    background-image:radial-gradient(circle at 1px 1px, rgba(32,36,31,.07) 1px, transparent 0);
-    background-size:22px 22px;
-    color:var(--ink);font-family:var(--sans);min-height:100vh;
-  }
-  header{
-    background:var(--ink);color:var(--paper);border-bottom:3px solid var(--ink);
-    padding:16px 18px;display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:6px;
-  }
-  header h1{font-family:var(--serif);font-size:1.5rem;letter-spacing:.5px}
-  header .countdown{font-family:var(--mono);font-size:.8rem;background:var(--gold);color:var(--ink);padding:3px 10px;border-radius:99px;font-weight:700}
-  main{max-width:860px;margin:0 auto;padding:22px 14px 40px}
-  .intro{font-size:.95rem;opacity:.8;margin:2px 2px 18px;line-height:1.5}
-  .coursecard{
-    display:block;text-decoration:none;color:inherit;
-    background:#fff;border:2.5px solid var(--ink);border-radius:12px;
-    box-shadow:var(--shadow);padding:18px;margin-bottom:18px;
-    transition:transform .06s;
-  }
-  .coursecard:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
-  .coursecard .band{height:10px;border:2px solid var(--ink);border-radius:99px;margin:-4px -4px 12px;box-shadow:var(--shadow-sm)}
-  .coursecard.chem .band{background:var(--teal)}
-  .coursecard.phys .band{background:var(--blue)}
-  .coursecard h2{font-family:var(--serif);font-size:1.35rem;margin-bottom:2px}
-  .coursecard .sub{font-size:.85rem;opacity:.75;margin-bottom:12px}
-  .statrow{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 4px}
-  .stat{
-    flex:1;min-width:86px;background:var(--paper);border:2px solid var(--ink);border-radius:8px;
-    box-shadow:var(--shadow-sm);padding:7px 9px;text-align:center;
-  }
-  .stat .n{font-family:var(--serif);font-size:1.35rem;font-weight:800}
-  .stat .l{font-size:.6rem;font-weight:700;letter-spacing:.6px;text-transform:uppercase;opacity:.75}
-  .progressbar{height:12px;background:#fff;border:2px solid var(--ink);border-radius:99px;overflow:hidden;margin:10px 0 4px}
-  .coursecard.chem .progressbar>div{background:var(--teal)}
-  .coursecard.phys .progressbar>div{background:var(--blue)}
-  .progressbar>div{height:100%;border-right:2px solid var(--ink);transition:width .4s}
-  .go{
-    display:inline-block;margin-top:12px;font-weight:800;font-family:var(--serif);font-size:1.05rem;
-    background:var(--coral);color:#fff;border:2px solid var(--ink);border-radius:8px;
-    box-shadow:var(--shadow-sm);padding:9px 16px;
-  }
-  .duenote{font-size:.78rem;font-family:var(--mono);margin-top:8px}
-  .duenote .overdue{color:var(--coral);font-weight:800}
-  .duenote .clear{color:var(--ok);font-weight:800}
-  footer{max-width:860px;margin:0 auto;padding:0 16px 30px;font-size:.78rem;opacity:.65;line-height:1.6}
+:root {
+  color-scheme: light;
+  --page: #f6f5ef;
+  --paper: #fffefb;
+  --ink: #172c29;
+  --body: #475854;
+  --line: #d9dfd6;
+  --green: #254e42;
+  --green-dark: #163e33;
+  --chem: #dfede2;
+  --phys: #e6e6f7;
+  --purple: #4c4274;
+  --space: clamp(1rem, 4vw, 2rem);
+  font-family: "Avenir Next", Avenir, system-ui, sans-serif;
+  background: var(--page);
+  color: var(--ink);
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; min-width: 0; line-height: 1.55; }
+a { color: var(--green-dark); text-underline-offset: .18em; }
+button, input { font: inherit; }
+button, summary { cursor: pointer; }
+a, button, input, summary { -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 3px solid #4970b3; outline-offset: 4px; }
+[hidden] { display: none !important; }
+.skip { position: fixed; z-index: 3; top: .7rem; left: .7rem; background: var(--paper); padding: .65rem; transform: translateY(-160%); }
+.skip:focus { transform: none; }
+.top { border-bottom: 1px solid var(--line); background: var(--paper); }
+.top-inner { max-width: 72rem; margin: auto; padding: 0 var(--space); min-height: 4rem; display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
+.brand, .top nav a { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; text-decoration: none; font-weight: 680; }
+.brand { font-size: 1.13rem; letter-spacing: -.035em; }
+.brand-icon { width: 1.35rem; height: 1.15rem; border: 2px solid currentColor; border-radius: .2rem; background: linear-gradient(90deg, transparent 44%, currentColor 44% 56%, transparent 56%); }
+.top nav { display: flex; gap: .2rem; }
+.top nav a { padding: .2rem .72rem; font-size: .9rem; border-radius: .5rem; }
+.top nav a:hover, .top nav [aria-current] { background: #eef1ea; }
+#review-count { min-width: 1.4rem; border-radius: 1rem; text-align: center; background: var(--green); color: white; font-size: .75rem; }
+main, .footer { max-width: 66rem; margin: 0 auto; padding-inline: var(--space); }
+main { min-height: 61vh; padding-block: clamp(1.5rem, 5vw, 4rem) 2.5rem; }
+main:focus { outline: none; }
+main > :first-child { margin-top: 0; }
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { line-height: 1.13; text-wrap: pretty; }
+h1 { font-family: Georgia, serif; font-weight: 500; font-size: clamp(2.3rem, 7.2vw, 4.75rem); letter-spacing: -.059em; }
+h2 { font-size: clamp(1.22rem, 2.4vw, 1.5rem); letter-spacing: -.028em; }
+h3 { font-size: 1.03rem; }
+h1 + p, h2 + p, h3 + p { margin-top: .5rem; }
+p { color: var(--body); }
+.lead { font-size: clamp(1rem, 2.1vw, 1.18rem); max-width: 38rem; }
+.section { margin-top: clamp(1.5rem, 5vw, 2.8rem); }
+.eyebrow { display: block; margin-bottom: .65rem; color: var(--body); font-weight: 730; font-size: .78rem; letter-spacing: .07em; }
+.back { display: inline-flex; align-items: center; min-height: 2.75rem; gap: .45rem; margin-bottom: .8rem; font-weight: 650; }
+.subjects { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.subject-card { position: relative; isolation: isolate; display: grid; align-content: space-between; gap: 1rem; min-height: 12rem; padding: clamp(1rem, 3vw, 1.65rem); border: 1px solid #c4d4c7; border-radius: 1rem; color: var(--ink); background: var(--chem); text-decoration: none; overflow: hidden; }
+.subject-card.physics { background: var(--phys); border-color: #cfcde3; color: #2d2847; }
+.subject-card:hover { border-color: currentColor; }
+.subject-card h2 { font-family: Georgia, serif; font-size: clamp(1.7rem, 4.6vw, 2.8rem); letter-spacing: -.055em; font-weight: 500; }
+.subject-card p { margin-top: .5rem; max-width: 24rem; }
+.subject-card .go { font-weight: 710; font-size: .93rem; }
+.subject-card .go span { margin-left: .25rem; font-size: 1.22rem; }
+.focus-card, .resume, .practice, .review-card { background: var(--paper); border: 1px solid var(--line); border-radius: .85rem; }
+.focus-card, .resume, .review-card { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .85rem 1.4rem; padding: clamp(1rem, 3vw, 1.55rem); }
+.focus-card { background: var(--chem); border-color: #c4d4c7; }
+.focus-card.physics { background: var(--phys); border-color: #cfcde3; }
+.focus-card > div, .resume > div, .review-card > div { flex: 1 1 14rem; }
+.button { display: inline-flex; align-items: center; justify-content: center; min-height: 2.85rem; border: 1px solid transparent; border-radius: .55rem; background: var(--green-dark); color: white; padding: .62rem .95rem; font-weight: 710; text-decoration: none; width: fit-content; text-align: center; }
+.button:hover { background: #0a2f25; }
+.physics .button { background: var(--purple); }
+.physics .button:hover { background: #3d335d; }
+.button.secondary { color: var(--ink); background: var(--paper); border-color: #b7c4b9; }
+.button.secondary:hover { background: #e9f0e8; }
+.tools { margin-top: .65rem; border-top: 1px solid var(--line); }
+.tool-row { display: flex; justify-content: space-between; align-items: center; gap: .8rem 1.35rem; padding-block: .9rem; border-bottom: 1px solid var(--line); }
+.tool-row a { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 675; text-align: left; flex: 0 0 min(40%, 14rem); }
+.tool-row p { font-size: .94rem; }
+details { margin-top: .85rem; }
+summary { width: fit-content; min-height: 2.75rem; padding-block: .53rem; font-weight: 670; }
+details ul { margin-top: 0; padding-left: 1.4rem; }
+.practice { max-width: 44rem; margin-top: 1.15rem; padding: clamp(1rem, 4vw, 1.75rem); }
+.practice ol { padding-left: 1.4rem; margin-block: .8rem 1.1rem; }
+.practice li + li { margin-top: .55rem; }
+.practice h2 + p { margin-bottom: .9rem; }
+.practice h1 { font-size: clamp(2rem, 6vw, 3.2rem); }
+.question-meta { display: flex; align-items: baseline; justify-content: space-between; gap: .6rem; margin-bottom: .65rem; font-size: .88rem; font-weight: 650; }
+progress { display: block; width: 100%; height: .45rem; border: 0; border-radius: 1rem; background: #e6ebe3; accent-color: var(--green); margin-bottom: 1.3rem; overflow: hidden; }
+progress::-webkit-progress-bar { background: #e6ebe3; }
+progress::-webkit-progress-value { background: var(--green); }
+progress::-moz-progress-bar { background: var(--green); }
+fieldset { margin: 0; border: 0; padding: 0; min-width: 0; }
+legend { font-size: clamp(1.05rem, 2.2vw, 1.24rem); font-weight: 645; padding: 0; margin-bottom: .95rem; width: 100%; }
+.choice { display: flex; align-items: flex-start; gap: .65rem; padding: .72rem .85rem; margin-bottom: .5rem; border: 1px solid #c8d1c8; border-radius: .5rem; cursor: pointer; min-height: 2.75rem; }
+.choice:has(input:checked) { border-color: var(--green); background: #eef4ed; }
+.choice input { flex: 0 0 auto; margin: .3em 0 0; accent-color: var(--green); }
+.numeric { display: flex; align-items: center; gap: .65rem; }
+.numeric input { min-width: 0; width: min(100%, 13rem); border: 1px solid #899892; border-radius: .4rem; min-height: 2.85rem; color: var(--ink); background: white; padding: .52rem .7rem; }
+.hint { font-size: .9rem; margin-bottom: .35rem; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem .85rem; margin-top: 1rem; }
+.feedback { color: var(--ink); padding: .85rem 1rem; border-radius: .5rem; margin-top: .85rem; background: #e8f2e9; border-left: 3px solid #367252; }
+.feedback.miss { background: #fbefe0; border-color: #a35f21; }
+.feedback strong { display: block; margin-bottom: .15rem; }
+.feedback p { color: #2d4038; }
+.error { color: #841a1d; }
+.list { display: grid; gap: .63rem; margin-top: .8rem; }
+.footer { font-size: .88rem; padding-block: 1.05rem 2rem; border-top: 1px solid var(--line); }
+.footer details { margin-top: .15rem; }
+.footer details p { max-width: 40rem; }
+@media (max-width: 40rem) {
+  .subjects { grid-template-columns: 1fr; gap: .7rem; }
+  .subject-card { min-height: 0; }
+  .tool-row { align-items: flex-start; flex-direction: column; gap: .25rem; }
+  .tool-row a { flex: unset; }
+  main { min-height: 0; }
+}
+@media (max-width: 24rem) {
+  .top nav a { padding-inline: .45rem; }
+  .brand { font-size: .97rem; }
+  .brand-icon { display: none; }
+}
+.reader { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
 </style>
 </head>
 <body>
-<header>
-  <h1>🎓 Gabe's Study OS</h1>
-  <span class="countdown" id="countdown"></span>
+<a class="skip" href="#main">Skip to study content</a>
+<header class="top">
+  <div class="top-inner">
+    <a class="brand" href="#home"><span class="brand-icon" aria-hidden="true"></span>Study Desk</a>
+    <nav aria-label="Study desk">
+      <a href="#home" data-section="home">Home</a>
+      <a href="#review" data-section="review">Review<span id="review-count" hidden></span></a>
+    </nav>
+  </div>
 </header>
-<main>
-  <p class="intro">One place, two courses — <b>semester live</b>. The apps are practice; Canvas is the planner. Open a course, run what's due (diagnostic, drill, journal), close the loop.</p>
-
-  <a class="coursecard chem" href="chem231-start.html">
-    <div class="band"></div>
-    <h2>⚗️ CHEM 231 · Start here</h2>
-    <div class="sub">Ciesla · lecture Tue/Thu 11:10 · lab Tue/Thu 2:10–5:00</div>
-    <p style="margin-top:12px;font-size:1rem;line-height:1.5">See one example. Draw a whole reaction. Fix the missed step, then try another molecule.</p>
-    <div class="duenote" id="chem-due"></div>
-    <span class="go">Open chemistry</span>
-  </a>
-
-  <a class="coursecard phys" href="phys210.html">
-    <div class="band"></div>
-    <h2>🚀 PHYS 210 · Physics Bootcamp</h2>
-    <div class="sub">Janatpour/Wong · Mon/Wed 12:40–3:25 · daily journal = 20% (write cold, before sleep, never AI)</div>
-    <div class="statrow" id="phys-stats"></div>
-    <div class="progressbar"><div id="phys-bar" style="width:0%"></div></div>
-    <div class="duenote" id="phys-due"></div>
-    <span class="go">▶&nbsp; Open Physics</span>
-  </a>
-</main>
-<footer>
-  College of San Mateo · Fall 2026. Course practice and Canvas grades are separate. Check Canvas for updated requirements.
+<main id="main" tabindex="-1"></main>
+<footer class="footer">
+  <p id="storage-status">Study Desk saves progress in this browser.</p>
+  <details><summary>About your progress</summary><p>Checked answers here come from the short practice sets. The full course tools keep their own records. Presentation rehearsal is a self-check.</p></details>
 </footer>
+<noscript>Use <a href="./chem231-start.html#chapter-practice">Chemistry practice</a> or <a href="./phys210.html#home">Physics practice</a> directly.</noscript>
 <script>
-"use strict";
-function readLS(key, fallback){ try{ const v=localStorage.getItem(key); return v==null?fallback:JSON.parse(v); }catch(e){ return fallback; } }
-function todayStr(){ const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
-function daysTo(iso){ return Math.ceil((new Date(iso+"T00:00:00")-new Date())/86400000); }
-function cleanAcc(qstats){ let r=0,w=0,g=0; Object.values(qstats||{}).forEach(s=>{r+=s.r||0;w+=s.w||0;g+=s.gr||0;}); const t=r+w; return t?{pct:Math.round(100*Math.max(0,r-g)/t),n:t}:{pct:null,n:0}; }
-const CLASS_START="2026-08-17";
-function courseWeek(){ const ms=new Date(todayStr()+"T00:00:00")-new Date(CLASS_START+"T00:00:00"); return Math.floor(ms/86400000/7)+1; }
-// CHEM entry: no aggregate quiz percentage presented as reaction readiness.
-document.getElementById("chem-due").textContent="Chapter 8 additions · E2 repair · saved work stays available";
-// PHYS — semester card: week, accuracy, problems done, journal reminder on class nights
-(function(){
-  const a=cleanAcc(readLS("p210_qstats",{}));
-  const prob=(readLS("p210_probDone",[])||[]).length;
-  const dow=new Date(todayStr()+"T12:00:00").getDay(); // 1=Mon 3=Wed
-  const classNight=(dow===1||dow===3);
-  document.getElementById("phys-stats").innerHTML=
-    '<div class="stat"><div class="n">wk '+Math.max(courseWeek(),1)+'</div><div class="l">semester</div></div>'+
-    '<div class="stat"><div class="n">'+(a.pct===null?"—":a.pct+"%")+'</div><div class="l">clean accuracy</div></div>'+
-    '<div class="stat"><div class="n">'+prob+'</div><div class="l">problems done</div></div>';
-  document.getElementById("phys-bar").style.width=(a.pct||0)+"%";
-  document.getElementById("phys-due").innerHTML= classNight
-    ? '<span class="overdue">📓 class night — journal in your own words, cold, before sleep</span> (20% of the grade)'
-    : '<span class="clear">✓ no journal tonight · Problem Lab = highest-yield practice</span>';
+/* CHEM 231 launch routes and original lab exam practice. */
+(function (root) {
+  'use strict';
+
+  root.STUDY_COURSES ??= {};
+  root.STUDY_COURSES.chem = {
+    id: 'chem',
+    name: 'Organic Chemistry',
+    short: 'Chemistry',
+    code: 'CHEM 231',
+    lead: 'Predict a reaction, draw the product, and explain the clue you used.',
+    primary: {
+      title: 'Start with Chapter 8',
+      description: 'Work through one alkene addition, then try it on a different molecule with your notes closed.',
+      label: 'Open Chapter 8 practice',
+      href: './chem231-start.html#chapter-practice',
+    },
+    activities: [
+      {
+        id: 'chem-ch8-ch9',
+        title: 'Alkene and alkyne reactions',
+        description: 'Choose a lesson or solve a whole problem. Draw the product before opening the worked answer.',
+        label: 'Open Chapters 8 and 9',
+        href: './chem231-start.html#chapter-practice',
+        category: 'Reactions',
+      },
+      {
+        id: 'chem-yield',
+        title: 'Percent yield, step by step',
+        description: 'Start with two masses. Then use a balanced reaction to find how much product you could make.',
+        label: 'Practice percent yield',
+        href: '#chem/yield',
+        category: 'Lab',
+      },
+      {
+        id: 'chem-lab',
+        title: 'Lab exam check',
+        description: 'Make decisions from solubility data, extraction layers, IR evidence, and glassware. Show your setup for each calculation.',
+        label: 'Start the lab check',
+        href: '#chem/drill',
+        category: 'Lab',
+      },
+      {
+        id: 'chem-ch7',
+        title: 'Substitution and elimination',
+        description: 'Practice deciding between SN1, SN2, E1, and E2. Check the geometry and electron arrows after you commit to a mechanism.',
+        label: 'Open Chapter 7 practice',
+        href: './chapter7-study.html',
+        category: 'Review',
+      },
+      {
+        id: 'chem-course-bank',
+        title: 'Earlier chapters and saved practice',
+        description: 'Open your course question bank for naming, stereochemistry, and earlier exams.',
+        label: 'Open the chemistry question bank',
+        href: './chem231.html',
+        category: 'Review',
+      },
+      {
+        id: 'chem-guided',
+        title: 'Guided mechanism drawing',
+        description: 'Use the original HBr or E2 path to check electron movement and revisit saved drawings.',
+        label: 'Open guided drawing',
+        href: './chem231-start.html',
+        category: 'Drawing',
+      },
+    ],
+    yieldPractice: {
+      title: 'Percent yield, step by step',
+      description: 'Find the actual product you collected and the theoretical product you could make. Write those amounts in the same units, then enter the percent as a number.',
+      worked: {
+        title: 'Turn two product masses into a percent',
+        steps: [
+          'A reaction could make 1.25 g of product. You isolated 0.740 g.',
+          'The amount you isolated is the actual yield. The maximum from the reaction is the theoretical yield.',
+          'Divide actual by theoretical and multiply by 100. 0.740 g ÷ 1.25 g × 100 = 59.2%.',
+          'If the problem only gives reactants, calculate the theoretical product first. Convert the limiting reactant to moles of product using the balanced equation, then convert to grams.',
+        ],
+      },
+      items: [
+        {
+          id: 'chem-yield-direct',
+          kind: 'number',
+          prompt: 'The theoretical product mass is 1.20 g. You isolated 0.960 g of dry product. What is the reaction percent yield?',
+          expected: 80.0,
+          tolerance: 0.05,
+          unit: '%',
+          explain: 'Actual product is 0.960 g. Divide by 1.20 g theoretical product and multiply by 100 to get 80.0%. The grams cancel.',
+        },
+        {
+          id: 'chem-yield-denominator',
+          prompt: 'You isolated 0.80 g of purified product. Your reaction could make 2.00 g at most, and you put 1.25 g of crude solid into purification. Which division gives the purified reaction yield before multiplying by 100?',
+          choices: ['0.80 g ÷ 1.25 g', '0.80 g ÷ 2.00 g', '1.25 g ÷ 2.00 g'],
+          answer: 1,
+          feedback: [
+            'Dividing by the crude mass gives recovery from purification. For reaction yield, use the amount the reaction could make.',
+            'Yes. Divide the purified product you collected by the theoretical product mass. That gives 40% after multiplying by 100.',
+            'That division gives the crude reaction yield. The numerator for purified yield is the 0.80 g you isolated.',
+          ],
+        },
+        {
+          id: 'chem-yield-theoretical',
+          kind: 'number',
+          prompt: 'The balanced equation is A + B → P. A is limiting and you start with 0.0240 mol A. The molar mass of P is 150.0 g/mol. What theoretical mass of P can the reaction make?',
+          expected: 3.60,
+          tolerance: 0.005,
+          unit: 'g',
+          explain: 'The equation gives 1 mol P per 1 mol A, so you can make 0.0240 mol P. Multiply by 150.0 g/mol to get 3.60 g.',
+        },
+        {
+          id: 'chem-yield-limiting',
+          kind: 'number',
+          prompt: 'The balanced equation is 2 A + B → P. You start with 0.0480 mol A and 0.0200 mol B. P has a molar mass of 125.0 g/mol. You isolate 1.90 g of dry P. What is the percent yield?',
+          expected: 76.0,
+          tolerance: 0.05,
+          unit: '%',
+          explain: 'A could make 0.0240 mol P. B could make 0.0200 mol P, so B limits. The theoretical mass is 0.0200 mol × 125.0 g/mol = 2.50 g. Divide 1.90 g by 2.50 g and multiply by 100 to get 76.0%.',
+        },
+        {
+          id: 'chem-yield-direct-review',
+          reviewOf: 'chem-yield-direct',
+          kind: 'number',
+          prompt: 'Your theoretical mass is 2.50 g and the mass of dried product is 1.60 g. What is the percent yield?',
+          expected: 64.0,
+          tolerance: 0.05,
+          unit: '%',
+          explain: 'Divide the 1.60 g you isolated by the 2.50 g maximum. Multiply by 100 to get 64.0%.',
+        },
+        {
+          id: 'chem-yield-limiting-review',
+          reviewOf: 'chem-yield-limiting',
+          kind: 'number',
+          prompt: 'The balanced equation is 3 A + 2 B → P. You start with 0.0300 mol A and 0.0260 mol B. P has a molar mass of 200.0 g/mol. You isolate 1.44 g of P. What is the percent yield?',
+          expected: 72.0,
+          tolerance: 0.05,
+          unit: '%',
+          explain: 'Divide each starting amount by its coefficient. A allows 0.0100 mol P and B allows 0.0130 mol P. A limits, giving 0.0100 mol × 200.0 g/mol = 2.00 g theoretical product. 1.44 g ÷ 2.00 g × 100 = 72.0%.',
+        },
+      ],
+    },
+    drill: {
+      title: 'Lab exam check',
+      description: 'Try each decision before opening feedback. For a calculation, write the denominator and units on paper, then enter the result.',
+      worked: {
+        title: 'Choose the denominator',
+        steps: [
+          'A synthesis could make 2.00 g. You collect 1.20 g of dry crude solid and isolate 0.90 g of dry purified solid.',
+          'To find purified reaction yield, compare the isolated mass to the theoretical mass. 0.90 ÷ 2.00 × 100 = 45%.',
+          'To find recovery after purification, compare the same isolated mass to the crude mass that entered purification. 0.90 ÷ 1.20 × 100 = 75%.',
+        ],
+      },
+      items: [
+        {
+          id: 'chem-lab-solvent',
+          prompt: 'Solubilities are in g per 100 mL. A dissolves 14 g hot and 0.8 g cold. B dissolves 17 g hot and 15 g cold. C dissolves 0.5 g hot and 0.1 g cold. Which solvent would you choose for recrystallization?',
+          choices: ['Solvent A', 'Solvent B', 'Solvent C'],
+          answer: 0,
+          feedback: [
+            'Yes. A dissolves plenty of product when hot and little when cold, so cooling can recover more crystals.',
+            'B dissolves well when hot, but most product can remain in solution when it cools. Compare the hot and cold values together.',
+            'C dissolves little when cold, but it also dissolves very little when hot. You would need a large solvent volume.',
+          ],
+        },
+        {
+          id: 'chem-lab-extraction',
+          prompt: 'An immiscible organic solvent has density 0.75 g/mL and the aqueous phase has density 1.00 g/mL. After base converts a carboxylic acid into its carboxylate salt, which layer should hold most of the salt?',
+          choices: ['The upper organic layer', 'The lower aqueous layer', 'The upper aqueous layer'],
+          answer: 1,
+          feedback: [
+            'The organic phase is on top, but the charged carboxylate generally favors the aqueous phase.',
+            'Yes. The charged form favors water, and the denser aqueous phase sits on the bottom.',
+            'The charged salt generally favors water. Here the aqueous phase is denser, so it is the lower layer.',
+          ],
+        },
+        {
+          id: 'chem-lab-melting',
+          prompt: 'The reference melting range is 130–132 °C. Under the same measurement conditions, sample A melts at 124–131 °C and sample B melts at 130–132 °C. Which result best supports a sample matching the pure reference?',
+          choices: ['Sample A, because both ranges contain 130 °C.', 'Sample A, because it starts melting earlier.', 'Sample B, because its range is narrow and matches both reference endpoints.'],
+          answer: 2,
+          feedback: [
+            'One overlapping temperature is weak evidence. Compare the start, finish, and width of the entire range.',
+            'Starting lower can indicate an impurity. Check whether the entire range matches the reference.',
+            'Yes. The first liquid and disappearance of the last solid both match the reference. A matching range supports the identification.',
+          ],
+        },
+        {
+          id: 'chem-lab-glassware',
+          prompt: 'A reaction needs sustained boiling, and the condensed solvent must return to the same reaction flask. Which setup does that?',
+          choices: ['Reflux with a vertical condenser over the reaction flask', 'Simple distillation with a condenser leading to a receiver', 'Vacuum filtration with a sidearm flask'],
+          answer: 0,
+          feedback: [
+            'Yes. Vapor rises, cools in the condenser, and drips back into the boiling flask.',
+            'This condenser sends condensed liquid to a separate receiver. Distillation removes solvent from the reaction flask.',
+            'Vacuum filtration separates solid from liquid. Follow the vapor and the condensate to choose the setup.',
+          ],
+        },
+        {
+          id: 'chem-lab-distillation',
+          prompt: 'Two miscible volatile liquids have boiling points of 70 °C and 77 °C at the same pressure. Which setup would you choose to improve their separation?',
+          choices: ['Simple distillation, because they both boil below 100 °C.', 'Fractional distillation, because their boiling points are close.', 'Reflux, so their vapor returns to the original flask.'],
+          answer: 1,
+          feedback: [
+            'Compare the boiling point gap. The absolute temperatures do not decide whether a fractionating column helps.',
+            'Yes. Repeated vaporization and condensation in the column enrich the more volatile component before collection.',
+            'Reflux returns condensate to the starting flask. You need to collect a fraction in a separate receiver.',
+          ],
+        },
+        {
+          id: 'chem-lab-gc',
+          prompt: 'You repeat a GC run using a higher oven temperature and keep the other settings fixed. What usually happens to the same compound’s retention time?',
+          choices: ['It decreases.', 'It increases.', 'It stays identical because the compound has the same identity.'],
+          answer: 0,
+          feedback: [
+            'Yes. At higher oven temperature, a compound generally spends more time in the gas phase and elutes sooner.',
+            'Higher oven temperature usually reduces how long a compound is retained by the stationary phase.',
+            'Retention time depends on the conditions as well as the compound. Compare values from runs with matched settings.',
+          ],
+        },
+        {
+          id: 'chem-lab-ir',
+          prompt: 'You oxidize a secondary alcohol to a ketone. The starting material shows a broad O–H band. In the product sample that band is much weaker and a strong band appears near 1715 cm⁻¹. What is the best conclusion?',
+          choices: ['The reaction reversed because the O–H band decreased.', 'The changes support ketone formation, and the remaining O–H signal merits a check.', 'The spectrum proves the isolated material is completely pure.'],
+          answer: 1,
+          feedback: [
+            'Loss of the alcohol O–H signal and appearance of a carbonyl signal agree with the oxidation direction.',
+            'Yes. A ketone adds a C=O signal. Residual alcohol or water can contribute to a remaining broad O–H band.',
+            'These signals support a functional group change. The remaining broad band is a reason to compare the rest of the spectrum and consider sample dryness.',
+          ],
+        },
+        {
+          id: 'chem-lab-yield',
+          prompt: 'Theoretical product mass is 2.40 g. You collect 1.80 g of dry crude solid, then recover 1.08 g of dry purified solid. What are the purified reaction yield and recovery from purification, in that order?',
+          choices: ['60% yield and 45% recovery', '75% yield and 60% recovery', '45% yield and 60% recovery'],
+          answer: 2,
+          feedback: [
+            'Those percentages are reversed. Yield uses theoretical mass. Recovery uses the crude mass entering purification.',
+            '75% is the crude yield. The question asks for purified yield, so use the final isolated mass as the numerator.',
+            'Yes. Purified yield is 1.08 ÷ 2.40 × 100 = 45%. Recovery is 1.08 ÷ 1.80 × 100 = 60%.',
+          ],
+        },
+        {
+          id: 'chem-lab-reverse',
+          kind: 'number',
+          prompt: 'A reaction needs 2 mol A for 1 mol P. You want 0.960 g of isolated P at 60.0% yield. A has molar mass 88.0 g/mol and P has molar mass 160.0 g/mol. The other reactant is in excess. How many grams of A are required?',
+          expected: 1.76,
+          tolerance: 0.005,
+          unit: 'g',
+          explain: 'First find 0.00600 mol isolated P. Divide by 0.600 to get 0.0100 mol theoretical P. Then multiply by the 2:1 mole ratio and 88.0 g/mol to get 1.76 g A.',
+        },
+        {
+          id: 'chem-lab-ir-review',
+          reviewOf: 'chem-lab-ir',
+          prompt: 'The starting cyclohexanol has a broad alcohol O–H band. After dehydration, the product sample has no clear broad O–H band and shows a weak band near 1650 cm⁻¹ plus a C–H band just above 3000 cm⁻¹. Which interpretation fits?',
+          choices: ['The IR supports cyclohexene formation.', 'An alcohol must have formed because the sample has a C–H band.', 'The loss of the O–H band shows that an ester formed.'],
+          answer: 0,
+          feedback: [
+            'Yes. The alcohol O–H feature fades, while alkene C=C and alkene C–H features appear. Together they support dehydration.',
+            'Alcohols and alkenes can both have C–H bonds. A C–H band just above 3000 cm⁻¹ together with the 1650 cm⁻¹ band supports an alkene.',
+            'A disappearing O–H band only tells you that the alcohol signal decreased. The new bands fit an alkene. An ester would require separate carbonyl and C–O evidence.',
+          ],
+        },
+        {
+          id: 'chem-lab-yield-review',
+          reviewOf: 'chem-lab-yield',
+          prompt: 'You begin purification with 1.60 g of dry crude product and isolate 1.20 g of dry purified product. The reaction could make 2.00 g of product at most. What are the purified reaction yield and recovery, in that order?',
+          choices: ['75% yield and 60% recovery', '60% yield and 75% recovery', '80% yield and 75% recovery'],
+          answer: 1,
+          feedback: [
+            'Match each denominator to the question. The 2.00 g theoretical mass is for yield. The 1.60 g crude mass is for recovery.',
+            'Yes. Purified yield is 1.20 ÷ 2.00 × 100 = 60%. Recovery is 1.20 ÷ 1.60 × 100 = 75%.',
+            '80% uses the crude solid as the numerator for yield. Use the isolated purified mass for both values requested.',
+          ],
+        },
+      ],
+    },
+    sources: [
+      { label: 'College of San Mateo Canvas', href: 'https://smccd.instructure.com/' },
+    ],
+  };
+})(window);
+
+</script>
+<script>
+window.STUDY_COURSES ??= {};
+
+window.STUDY_COURSES.physics = {
+  id: "physics",
+  name: "Physics",
+  code: "PHYS 210",
+  lead: "Rehearse one journal example aloud, then practice choosing what to do before you calculate.",
+  primary: {
+    title: "Rehearse your journal presentation",
+    description: "Pick one example from your journal. Explain what happened, which physics idea fits, and what your result means.",
+    label: "Start rehearsal",
+    href: "#physics/rehearsal",
+  },
+  activities: [
+    {
+      id: "mechanics-drill",
+      title: "Mechanics quick check",
+      description: "Eight short questions on position, interactions, energy, and signed momentum.",
+      href: "#physics/drill",
+      label: "Start quick check",
+      category: "Practice",
+    },
+    {
+      id: "physics-concepts",
+      title: "Explain the physics",
+      description: "State a law in your own words or pick which idea applies in a short situation.",
+      href: "./phys210.html#concepts",
+      label: "Open concept practice",
+      category: "Practice",
+    },
+    {
+      id: "physics-equations-only",
+      title: "Choose an equation",
+      description: "Decide what equation fits the given information before solving the problem.",
+      href: "./phys210.html#equations-only",
+      label: "Open equation practice",
+      category: "Practice",
+    },
+    {
+      id: "physics-guided",
+      title: "Solve a full problem",
+      description: "Read the givens, sketch or define a direction, then check your setup and final result.",
+      href: "./phys210.html#midterm",
+      label: "Open guided practice",
+      category: "Practice",
+    },
+    {
+      id: "physics-formulas",
+      title: "Formula reference",
+      description: "Look up equations and see what the letters and units mean.",
+      href: "./phys210.html#cheat",
+      label: "Open formula reference",
+      category: "Reference",
+    },
+    {
+      id: "physics-workspace",
+      title: "Physics workspace",
+      description: "Open your existing practice and progress in the full physics app.",
+      href: "./phys210.html#home",
+      label: "Open PHYS 210",
+      category: "Workspace",
+    },
+  ],
+  rehearsal: {
+    title: "Explain one journal example aloud",
+    steps: [
+      "Pick a journal example you can sketch. In one sentence, say what happened and what you wanted to find out.",
+      "Point to the object or group of objects you studied. If signs matter, show which direction you called positive.",
+      "Name the physics principle you used. Say why it applies during the part of the motion you are describing.",
+      "Give your result with units. Explain what the number or sign tells you about the actual motion.",
+      "Answer one follow-up aloud. What would change if you changed a starting value or your main assumption? Explain why.",
+      "Check your rehearsal. Could a listener draw the setup, tell why your principle fits, and explain your result back to you? Try again at the first step that was unclear.",
+    ],
+  },
+  drill: {
+    title: "Mechanics quick check",
+    worked: {
+      title: "Choose a direction before calculating",
+      steps: [
+        "A cyclist moves 9 m west, then 4 m east. Find the cyclist’s displacement. Choose east as positive.",
+        "Write each move with a sign. West is −9 m. East is +4 m.",
+        "Add the signed changes. The displacement is −9 m + 4 m = −5 m, meaning 5 m west of the starting point.",
+      ],
+    },
+    items: [
+      {
+        id: "physics-position-change",
+        prompt: "A ball starts 12 m above the ground and lands on the ground. The ground is at 0 m and up is positive. What is the ball’s vertical displacement?",
+        choices: ["0 m", "+12 m", "−12 m", "You need the time to tell."],
+        answer: 2,
+        feedback: [
+          "0 m is where the ball ends. Subtract where it started to find the change.",
+          "The ball moves down, so its displacement is negative with up defined as positive.",
+          "Correct. Final position minus initial position is 0 m − 12 m = −12 m.",
+          "You have both positions. Their difference gives the displacement directly.",
+        ],
+      },
+      {
+        id: "physics-projectile-apex",
+        prompt: "A ball is thrown up and to the right. Ignore air resistance. Which statement is true at the top of the ball’s path?",
+        choices: [
+          "Its horizontal velocity is zero.",
+          "Its horizontal velocity is the same as when it was released.",
+          "Its vertical acceleration is zero.",
+          "Its acceleration points to the right.",
+        ],
+        answer: 1,
+        feedback: [
+          "At the top, the vertical part of the velocity is zero. The ball is still moving to the right.",
+          "Correct. Gravity acts downward, so the horizontal part of the velocity stays constant.",
+          "Gravity still pulls downward at the top, so the vertical acceleration is downward.",
+          "The ball moves to the right. Its acceleration follows the force of gravity, which points down.",
+        ],
+      },
+      {
+        id: "physics-static-friction",
+        prompt: "You push a box to the right with 12 N. It stays still on level ground. The maximum static friction is 25 N. What is the friction force on the box?",
+        choices: ["0 N", "25 N left", "12 N right", "12 N left"],
+        answer: 3,
+        feedback: [
+          "The box stays still, so the horizontal forces balance. Friction cancels your push.",
+          "25 N is the most static friction this surface can supply. Here it takes just 12 N to keep the box still.",
+          "Friction has to point left to balance your push to the right.",
+          "Correct. Static friction provides the 12 N needed to balance the push.",
+        ],
+      },
+      {
+        id: "physics-work-friction",
+        prompt: "A puck slides across a rough, level table and slows down. Which force does negative work on the puck?",
+        choices: ["Sliding friction", "Gravity", "The table’s upward support force", "All three forces"],
+        answer: 0,
+        feedback: [
+          "Correct. Sliding friction points opposite the motion, so it does negative work.",
+          "Gravity acts vertically and the puck moves horizontally. Gravity does zero work here.",
+          "The support force is perpendicular to the motion, so it does zero work here.",
+          "Gravity and the support force act perpendicular to the motion. Only friction has a component opposite the motion.",
+        ],
+      },
+      {
+        id: "physics-sticking-carts",
+        kind: "number",
+        prompt: "A 2.0 kg cart moving at +3.0 m/s sticks to a 1.0 kg cart moving at −1.0 m/s. The net external impulse during the collision is negligible. Enter their shared velocity with its sign.",
+        expected: 5 / 3,
+        tolerance: 0.04,
+        unit: "m/s",
+        explain: "Add their signed momenta first. (2.0)(+3.0) + (1.0)(−1.0) = +5.0 kg·m/s. Divide by their combined 3.0 kg to get about +1.67 m/s.",
+      },
+      {
+        id: "physics-rebound-impulse",
+        kind: "number",
+        prompt: "A 0.50 kg ball hits a wall and rebounds. Its velocity changes from +6.0 m/s to −2.0 m/s. Enter the net impulse on the ball with its sign.",
+        expected: -4,
+        tolerance: 0.02,
+        unit: "N·s",
+        explain: "Impulse equals the change in momentum. Use final velocity minus initial velocity. (0.50 kg)(−2.0 m/s − 6.0 m/s) = −4.0 N·s.",
+      },
+      {
+        id: "physics-collision-stages",
+        prompt: "On a level, frictionless track, two carts collide and stick. They then roll into an ideal spring and compress it. Which principle should you use for the collision, and which for the spring compression?",
+        choices: [
+          "Mechanical energy for both stages.",
+          "Mechanical energy for the collision, momentum for compression.",
+          "Momentum for the collision, mechanical energy for compression.",
+          "Momentum for both stages.",
+        ],
+        answer: 2,
+        feedback: [
+          "The carts stick, so some kinetic energy becomes other forms of energy during the collision. Use the pair’s total momentum for that stage.",
+          "During the collision, the two carts have negligible net external impulse. During compression, their kinetic energy goes into spring potential energy.",
+          "Correct. The carts conserve total momentum through the collision. Once they reach the spring, their kinetic energy becomes spring potential energy.",
+          "The spring pushes on the carts and changes their momentum. Use mechanical energy for the carts and spring during compression.",
+        ],
+      },
+      {
+        id: "physics-circle-speed",
+        prompt: "A runner doubles their speed on a circular track while keeping the same radius. What happens to the runner’s inward acceleration?",
+        choices: ["It stays the same.", "It doubles.", "It is cut in half.", "It becomes four times as large."],
+        answer: 3,
+        feedback: [
+          "The radius stays the same, but inward acceleration also depends on speed.",
+          "Speed is squared in a = v²/r. Doubling v multiplies v² by four.",
+          "Increasing speed increases inward acceleration when the radius is fixed.",
+          "Correct. With the radius fixed, (2v)²/r gives four times the original inward acceleration.",
+        ],
+      },
+      {
+        id: "physics-position-change-review",
+        reviewOf: "physics-position-change",
+        prompt: "An elevator starts 6 m below the lobby and stops 3 m above it. The lobby is at 0 m and up is positive. What is the elevator’s displacement?",
+        choices: ["−3 m", "+9 m", "+3 m", "−9 m"],
+        answer: 1,
+        feedback: [
+          "Subtract the signed starting position. The elevator starts at −6 m, so use 3 m − (−6 m).",
+          "Correct. Final position minus initial position is 3 m − (−6 m) = +9 m.",
+          "+3 m is the final position. The change also includes the 6 m it traveled from the start to the lobby.",
+          "The elevator moves up, so its displacement is positive with up defined as positive.",
+        ],
+      },
+      {
+        id: "physics-sticking-carts-review",
+        reviewOf: "physics-sticking-carts",
+        kind: "number",
+        prompt: "A 3.0 kg cart moving at −4.0 m/s sticks to a 1.0 kg cart moving at +6.0 m/s. The net external impulse during impact is negligible. Enter their shared velocity with its sign.",
+        expected: -1.5,
+        tolerance: 0.02,
+        unit: "m/s",
+        explain: "The signed momenta are −12 and +6 kg·m/s. Their sum is −6 kg·m/s. Divide by the combined mass, 4.0 kg, to get −1.5 m/s.",
+      },
+      {
+        id: "physics-rebound-impulse-review",
+        reviewOf: "physics-rebound-impulse",
+        kind: "number",
+        prompt: "A 1.5 kg cart slows from −7.0 m/s to −3.0 m/s. Enter the net impulse on the cart with its sign.",
+        expected: 6,
+        tolerance: 0.02,
+        unit: "N·s",
+        explain: "Final velocity minus initial velocity is −3.0 − (−7.0) = +4.0 m/s. Multiply by 1.5 kg to get +6.0 N·s. The impulse is positive because it slows a cart moving in the negative direction.",
+      },
+      {
+        id: "physics-collision-stages-review",
+        reviewOf: "physics-collision-stages",
+        prompt: "A moving puck catches a stationary puck on a level, frictionless track. The pucks stick and then slide up a smooth ramp. Which principle connects their combined speed at the base of the ramp to their maximum height?",
+        choices: [
+          "Conservation of momentum during the climb.",
+          "Conservation of kinetic energy during the climb.",
+          "Conservation of mechanical energy during the climb.",
+          "Conservation of mechanical energy during the impact.",
+        ],
+        answer: 2,
+        feedback: [
+          "The pucks slow and change direction on the ramp. Include Earth in the system and track kinetic and gravitational potential energy.",
+          "As the pucks rise, their kinetic energy decreases and their gravitational potential energy increases.",
+          "Correct. With negligible friction on the ramp, the pucks’ kinetic energy at its base becomes gravitational potential energy at the top of the climb.",
+          "The pucks stick during impact, so some kinetic energy becomes other forms of energy. Start the energy calculation with their combined speed at the base of the ramp.",
+        ],
+      },
+    ],
+  },
+  sources: [
+    { label: "OpenStax · Motion in one dimension", href: "https://openstax.org/books/college-physics-2e/pages/2-introduction-to-one-dimensional-kinematics" },
+    { label: "OpenStax · Projectile motion", href: "https://openstax.org/books/college-physics-2e/pages/3-4-projectile-motion" },
+    { label: "OpenStax · Friction", href: "https://openstax.org/books/college-physics-2e/pages/5-1-friction" },
+    { label: "OpenStax · Centripetal acceleration", href: "https://openstax.org/books/college-physics-2e/pages/6-2-centripetal-acceleration" },
+    { label: "OpenStax · Work and energy", href: "https://openstax.org/books/college-physics-2e/pages/7-introduction-to-work-energy-and-energy-resources" },
+    { label: "OpenStax · Momentum and collisions", href: "https://openstax.org/books/college-physics-2e/pages/8-introduction-to-linear-momentum-and-collisions" },
+  ],
+};
+
+</script>
+<script>
+(() => {
+  'use strict';
+
+  const courses = window.STUDY_COURSES;
+  const main = document.querySelector('#main');
+  const storeKey = 'gabe-study-desk-v1';
+  const day = 24 * 60 * 60 * 1000;
+  const keys = ['chem/drill', 'chem/yield', 'physics/drill'];
+  const initial = () => ({ version: 1, sessions: {}, review: {}, seen: {}, last: null });
+  const testMode = new URLSearchParams(location.search).get('qa') === '1';
+  let saving = !testMode;
+  let lastRoute;
+  let state = initial();
+
+  function read(key) {
+    try {
+      return JSON.parse(localStorage.getItem(key) || 'null');
+    } catch {
+      return null;
+    }
+  }
+
+  try {
+    if (saving) localStorage.getItem(storeKey);
+    const saved = saving ? read(storeKey) : null;
+    if (saved?.version === 1) {
+      state = { ...initial(), ...saved };
+      for (const key of ['sessions', 'review', 'seen']) {
+        if (!state[key] || typeof state[key] !== 'object') state[key] = {};
+      }
+    }
+  } catch {
+    saving = false;
+  }
+
+  function save(sessionKey, reviewId) {
+    if (saving) {
+      try {
+        const latest = read(storeKey);
+        if (latest?.version === 1) {
+          const sessions = { ...latest.sessions };
+          const seen = { ...latest.seen };
+          const review = { ...latest.review };
+          if (sessionKey) {
+            sessions[sessionKey] = state.sessions[sessionKey];
+            seen[sessionKey] = state.seen[sessionKey];
+          }
+          if (reviewId) {
+            if (state.review[reviewId]) review[reviewId] = state.review[reviewId];
+            else delete review[reviewId];
+          }
+          state = { version: 1, sessions, review, seen, last: sessionKey ? state.last : latest.last };
+        }
+        localStorage.setItem(storeKey, JSON.stringify(state));
+      } catch {
+        saving = false;
+      }
+    }
+    storageMessage();
+  }
+
+  function storageMessage() {
+    document.querySelector('#storage-status').textContent = testMode
+      ? 'Test mode. Answers are held on this page until you close or reload it.'
+      : saving
+        ? 'Study Desk saves progress in this browser.'
+        : 'Browser storage is unavailable. Your Study Desk progress lasts until you close or reload this page.';
+  }
+
+  const html = (value) => String(value ?? '').replace(/[&<>"']/g, (match) =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[match]);
+  function courseHref(href) {
+    if (location.protocol !== 'file:') return href;
+    if (href === './chem231-start.html#chapter-practice') return './chem231-start.html#private-study';
+    return href.replace(/^\.\/phys210\.html(?=#)/, '../../PHYS%20210/phys210-bootcamp.html');
+  }
+
+  const link = (label, href, classes = 'button', accessibleLabel = '') =>
+    `<a class="${classes}" href="${html(courseHref(href))}"${accessibleLabel ? ` aria-label="${html(accessibleLabel)}"` : ''}>${html(label)}</a>`;
+  const back = (label, href) => link(`‹ ${label}`, href, 'back');
+  const button = (action, label, classes = 'button') =>
+    `<button type="button" class="${classes}" data-action="${action}">${html(label)}</button>`;
+  const intro = (title, lead, code = '') =>
+    `${code ? `<span class="eyebrow">${html(code)}</span>` : ''}<h1>${html(title)}</h1>${lead ? `<p class="lead">${html(lead)}</p>` : ''}`;
+
+  function practice(key) {
+    const [courseId, name] = key.split('/');
+    const course = courses[courseId];
+    return name === 'yield' ? course?.yieldPractice : course?.drill;
+  }
+
+  function baseItems(key) {
+    return practice(key)?.items.filter((item) => !item.reviewOf) ?? [];
+  }
+
+  function resumeSession(key) {
+    const saved = state.sessions[key];
+    if (Number.isInteger(saved?.index) && saved.index >= 0 && Array.isArray(saved.answers)) return saved;
+    return { index: 0, answers: [], done: false };
+  }
+
+  function reviewEntries() {
+    return Object.entries(state.review).flatMap(([id, record]) => {
+      if (!record || !keys.includes(record.key) || !Number.isFinite(record.due)) return [];
+      const drill = practice(record.key);
+      const base = drill?.items.find((item) => item.id === id && !item.reviewOf);
+      const match = drill?.items.find((item) => item.reviewOf === id);
+      return base ? [{ id, ...record, item: match ?? base, fresh: Boolean(match && !record.attempted), title: drill.title }] : [];
+    }).sort((a, b) => a.due - b.due);
+  }
+
+  function saveReview(key, item, ok, now) {
+    if (!ok || practice(key).items.some((candidate) => candidate.reviewOf === item.id)) {
+      state.review[item.id] ??= { key, due: now + day };
+      return item.id;
+    }
+  }
+
+  function legacyChemCount() {
+    if (testMode) return 0;
+    const attempts = read('gabe-chem-additions-private-v1')?.attempts;
+    if (!Array.isArray(attempts)) return 0;
+    const formatter = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' });
+    const today = formatter.format(Date.now());
+    return attempts.filter((item) => {
+      const at = new Date(item?.at).valueOf();
+      return item && [8, 9, '8', '9'].includes(item.chapter) && ['decision', 'products'].includes(item.kind) &&
+        typeof item.ok === 'boolean' && Number.isFinite(at) && formatter.format(at) === today;
+    }).length;
+  }
+
+  function actionCard(course, data) {
+    return `<section class="focus-card section ${course.id}">
+      <div><h2>${html(data.title)}</h2><p>${html(data.description)}</p></div>
+      ${link(data.label, data.href)}
+    </section>`;
+  }
+
+  function tools(activities) {
+    return `<div class="tools">${activities.map((activity) => `<article class="tool-row">
+      <div><h3>${html(activity.title)}</h3><p>${html(activity.description)}</p></div>
+      ${link(activity.label, activity.href, 'tool-link')}
+    </article>`).join('')}</div>`;
+  }
+
+  function home() {
+    const current = [state.last, ...keys].find((key) => keys.includes(key) && practice(key) && state.seen[key] && !resumeSession(key).done);
+    const due = reviewEntries().filter((entry) => entry.due <= Date.now()).length;
+    const summary = current
+      ? { title: practice(current).title, description: 'Pick up where you left off.', label: 'Continue practice', href: `#${current}` }
+      : due > 0
+        ? { title: 'Practice again', description: `${due} ${due === 1 ? 'question is' : 'questions are'} ready for another try.`, label: 'Open review', href: '#review' }
+        : null;
+
+    return `${intro('What are you studying?', 'Choose a course to start a problem or review a topic.')}
+      <div class="subjects section">
+        <a class="subject-card chem" href="#chem"><div><span class="eyebrow">CHEM 231</span><h2>Organic Chemistry</h2><p>Alkene reactions, lab exam prep, and percent yield.</p></div><span class="go">Open Chemistry <span aria-hidden="true">↗</span></span></a>
+        <a class="subject-card physics" href="#physics"><div><span class="eyebrow">PHYS 210</span><h2>Physics</h2><p>Mechanics problems, equation practice, and presentation rehearsal.</p></div><span class="go">Open Physics <span aria-hidden="true">↗</span></span></a>
+      </div>
+      ${summary ? `<section class="resume section"><div><h2>${html(summary.title)}</h2><p>${html(summary.description)}</p></div>${link(summary.label, summary.href, 'button secondary')}</section>` : ''}`;
+  }
+
+  function coursePage(course) {
+    const count = course.id === 'chem' ? legacyChemCount() : 0;
+    const featured = course.id === 'chem' && course.yieldPractice
+      ? { title: 'Percent yield, step by step', description: 'See one example, then try a new one. Build up to finding the theoretical yield from the starting materials.', label: 'Practice percent yield', href: '#chem/yield' }
+      : course.primary;
+    const primaryActivities = course.activities.filter((activity) =>
+      !['Review', 'Drawing', 'Reference', 'Workspace'].includes(activity.category) && activity.href !== featured.href);
+    const otherActivities = course.activities.filter((activity) => !primaryActivities.includes(activity) && activity.href !== featured.href);
+
+    return `${back('All courses', '#home')}${intro(course.name, course.lead, course.code)}
+      ${actionCard(course, featured)}
+      <section class="section"><h2>Practice</h2>${tools(primaryActivities)}</section>
+      ${count ? `<p class="section">${count} Chapter 8 or 9 answer${count === 1 ? ' was' : 's were'} checked today in this browser.</p>` : ''}
+      ${otherActivities.length ? `<details class="section"><summary>More course tools</summary>${tools(otherActivities)}</details>` : ''}
+      ${course.sources?.length ? `<details><summary>References</summary><ul>${course.sources.map((source) => `<li>${link(source.label, source.href, 'source-link')}</li>`).join('')}</ul></details>` : ''}`;
+  }
+
+  function worked(drill) {
+    return drill.worked ? `<ol>${drill.worked.steps.map((step) => `<li>${html(step)}</li>`).join('')}</ol>` : '';
+  }
+
+  function practicePage(key) {
+    const drill = practice(key);
+    const course = courses[key.split('/')[0]];
+    const items = baseItems(key);
+    const session = resumeSession(key);
+    let body;
+    if (!state.seen[key]) {
+      const isYield = key === 'chem/yield';
+      body = `<div class="practice">
+        <h2>${html(drill.worked?.title ?? 'Before you start')}</h2>
+        ${worked(drill)}
+        <div class="actions">${button('start', isYield ? 'Try a new example' : 'Start practice')}</div>
+      </div>`;
+    } else if (session.done || session.index >= items.length) {
+      const correct = session.answers.filter((answer) => answer.ok).length;
+      const pending = reviewEntries().filter((entry) => entry.key === key);
+      body = `<div class="practice">
+        <h2>${correct} of ${items.length} correct on this pass</h2>
+        <p>${pending.length ? 'You can revisit related and missed questions in Review. Aim to try again after a break.' : 'You can work through this set again any time.'}</p>
+        <div class="actions">${link('Open review', '#review')}${button('restart', 'Repeat this set', 'button secondary')}</div>
+      </div>`;
+    } else {
+      const item = items[session.index];
+      const result = session.answers[session.index];
+      body = question(item, result, `Question ${session.index + 1} of ${items.length}`, session.index + Number(Boolean(result)), items.length);
+      if (drill.worked) {
+        body += `<details class="practice"><summary>See the worked example</summary><h2>${html(drill.worked.title)}</h2>${worked(drill)}</details>`;
+      }
+    }
+    return `${back(course.short || course.name, `#${course.id}`)}${intro(drill.title, drill.description ?? 'Work out your answer before checking it.', course.code)}${body}`;
+  }
+
+  function question(item, result, heading, position, total, isReview = false) {
+    const input = item.kind === 'number'
+      ? `<p class="hint" id="format-hint">Enter a number in ${html(item.unit)}.</p>
+        <label class="numeric"><span class="reader">Your answer</span>
+        <input inputmode="text" autocomplete="off" name="answer" aria-describedby="format-hint answer-error" value="${result ? html(result.reply) : ''}" ${result ? 'disabled' : ''}>
+        <span aria-hidden="true">${html(item.unit)}</span></label>`
+      : item.choices.map((choice, index) => `<label class="choice">
+        <input type="radio" name="answer" value="${index}" ${result?.reply === index ? 'checked' : ''} ${result ? 'disabled' : ''}>
+        <span>${html(choice)}</span></label>`).join('');
+    const feedback = result ? `<div class="feedback ${result.ok ? '' : 'miss'}" tabindex="-1" id="feedback">
+      <strong>${result.ok ? 'Correct' : 'Check this step'}</strong>
+      <p>${html(result.message)}</p>
+      ${!result.ok && item.kind !== 'number' ? `<p><strong>Answer</strong> ${html(item.choices[item.answer])}</p>` : ''}
+    </div>` : '';
+    return `<section class="practice">
+      <div class="question-meta"><span>${html(heading)}</span></div>
+      ${total ? `<progress value="${position}" max="${total}" aria-label="Questions checked"></progress>` : ''}
+      <form data-answer>
+        <fieldset><legend id="question" tabindex="-1">${html(item.prompt)}</legend>${input}</fieldset>
+        <p id="answer-error" class="error" role="alert"></p>
+        ${feedback}
+        <div class="actions">${result ? (isReview ? link('Back to review', '#review') : button('next', 'Next')) :
+          '<button class="button" type="submit">Check answer</button>'}</div>
+      </form>
+    </section>`;
+  }
+
+  function reviewPage(id) {
+    const entries = reviewEntries();
+    const ready = entries.filter((entry) => entry.due <= Date.now());
+    const later = entries.filter((entry) => entry.due > Date.now());
+    const selection = entries.find((entry) => entry.id === id);
+    if (id && reviewResult?.id === id) {
+      return back('Review', '#review') + intro(reviewResult.title, '') +
+        question(reviewResult.item, reviewResult.result, reviewResult.heading, 0, 0, true);
+    }
+    if (selection) {
+      return back('Review', '#review') + intro(selection.title, '') +
+        question(selection.item, null, selection.fresh ? 'New question on the same skill' : 'Retry a missed question', 0, 0, true);
+    }
+    const courseName = (entry) => courses[entry.key.split('/')[0]].short ?? courses[entry.key.split('/')[0]].name;
+    const cards = (items) => items.map((entry, index) => `<article class="review-card">
+      <div><h3>${html(entry.title)}</h3><p>${html(courseName(entry))} · ${entry.fresh ? 'New question on the same skill' : 'Retry a missed question'}</p></div>
+      ${link('Try question', `#review/${entry.id}`, 'button', `Try question ${index + 1} of ${items.length} · ${entry.title}`)}
+    </article>`).join('');
+    return `${intro('Review', 'Come back after a break and see what you can do from memory.')}
+      ${ready.length ? `<section class="section"><h2>Ready now</h2><div class="list">${cards(ready)}</div></section>` :
+        '<p class="section">No questions are ready right now.</p>'}
+      ${later.length ? `<details class="section"><summary>Practice early (${later.length})</summary><p>These are suggested for your next visit. You can also try them now.</p><div class="list">${cards(later)}</div></details>` : ''}
+      ${!entries.length ? `<div class="actions">${link('Try Chemistry practice', '#chem/yield')}${link('Try Physics practice', '#physics/drill', 'button secondary')}</div>` : ''}`;
+  }
+
+  function rehearsalPage() {
+    const { name, code, rehearsal } = courses.physics;
+    return `${back(name, '#physics')}${intro(rehearsal.title, 'Say it out loud and use these prompts to check what a listener would understand.', code)}
+      <div class="practice">
+        <h2>Rehearsal prompts</h2><ol>${rehearsal.steps.map((step) => `<li>${html(step)}</li>`).join('')}</ol>
+        <p>This is a self-check. The app does not record or grade your rehearsal.</p>
+      </div>`;
+  }
+
+  let reviewResult = null;
+  let route = 'home';
+
+  function render(focus = false) {
+    const [section, page] = route.split('/');
+    if (route === 'home') main.innerHTML = home();
+    else if (section === 'review') main.innerHTML = reviewPage(page);
+    else if (route === 'physics/rehearsal') main.innerHTML = rehearsalPage();
+    else if (keys.includes(route)) main.innerHTML = practicePage(route);
+    else main.innerHTML = coursePage(courses[section]);
+
+    const total = reviewEntries().filter((entry) => entry.due <= Date.now()).length;
+    const count = document.querySelector('#review-count');
+    count.hidden = total === 0;
+    count.textContent = total;
+    for (const tab of document.querySelectorAll('[data-section]')) {
+      if (tab.dataset.section === section) tab.setAttribute('aria-current', 'page');
+      else tab.removeAttribute('aria-current');
+    }
+    const title = main.querySelector('h1');
+    document.title = route === 'home' ? 'Study Desk' : `${title.textContent} · Study Desk`;
+    if (focus) main.focus({ preventScroll: true });
+  }
+
+  function navigate() {
+    const hash = location.hash.slice(1);
+    const available = ['home', 'chem', 'physics', 'physics/rehearsal', ...keys.filter(practice)];
+    route = available.includes(hash) || /^review(?:\/[a-z0-9-]+)?$/.test(hash) ? hash : 'home';
+    if (route !== lastRoute) reviewResult = null;
+    const changed = lastRoute !== undefined && lastRoute !== route;
+    lastRoute = route;
+    render(changed);
+    if (changed) window.scrollTo(0, 0);
+  }
+
+  function grade(item, reply) {
+    if (item.kind === 'number') {
+      const numeric = String(reply).trim().replaceAll('−', '-');
+      if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(numeric)) return null;
+      const value = Number(numeric);
+      if (!Number.isFinite(value)) return null;
+      const ok = Math.abs(value - item.expected) <= item.tolerance + 1e-12;
+      return { ok, reply: numeric, message: item.explain };
+    }
+    if (reply === null || !Object.hasOwn(item.choices, reply)) return null;
+    const selected = Number(reply);
+    return { ok: selected === item.answer, reply: selected, message: item.feedback[selected] };
+  }
+
+  document.addEventListener('submit', (event) => {
+    if (!event.target.matches('[data-answer]')) return;
+    event.preventDefault();
+    const reviewId = route.startsWith('review/') ? route.slice(7) : null;
+    const entry = reviewId ? reviewEntries().find(({ id }) => id === reviewId) : null;
+    const session = keys.includes(route) ? resumeSession(route) : null;
+    const item = entry?.item ?? (session && !session.answers[session.index] ? baseItems(route)[session.index] : null);
+    if (!item || (entry && reviewResult?.id === reviewId)) return;
+    const result = grade(item, new FormData(event.target).get('answer'));
+    if (!result) {
+      document.querySelector('#answer-error').textContent = item.kind === 'number' ? 'Enter a number, such as 2.5 or −2.5.' : 'Choose an answer first.';
+      event.target.querySelector('input')?.focus();
+      return;
+    }
+
+    let reviewIdToSave;
+    if (entry) {
+      reviewIdToSave = entry.id;
+      if (result.ok) delete state.review[entry.id];
+      else state.review[entry.id] = { key: entry.key, due: Date.now() + day, attempted: true };
+      reviewResult = { id: entry.id, item, result, title: entry.title, heading: entry.fresh ? 'New question on the same skill' : 'Retry a missed question' };
+    } else {
+      session.answers[session.index] = result;
+      state.sessions[route] = session;
+      state.last = route;
+      reviewIdToSave = saveReview(route, item, result.ok, Date.now());
+    }
+    save(entry ? null : route, reviewIdToSave);
+    render();
+    document.querySelector('#feedback')?.focus();
+  });
+
+  document.addEventListener('click', (event) => {
+    if (event.target.closest('.skip')) {
+      event.preventDefault();
+      main.focus();
+      return;
+    }
+    const target = event.target.closest('[data-action]');
+    if (!target || !keys.includes(route)) return;
+    const session = resumeSession(route);
+    if (target.dataset.action === 'start') state.seen[route] = true;
+    else if (target.dataset.action === 'next' && session.answers[session.index]) {
+      session.index += 1;
+      session.done = session.index >= baseItems(route).length;
+    } else if (target.dataset.action === 'restart') {
+      session.index = 0;
+      session.answers = [];
+      session.done = false;
+    } else return;
+
+    state.sessions[route] = session;
+    state.last = route;
+    save(route);
+    render();
+    const newQuestion = document.querySelector('#question');
+    (newQuestion ?? main).focus();
+  });
+
+  window.addEventListener('hashchange', navigate);
+  window.addEventListener('pageshow', () => {
+    if (lastRoute !== undefined && document.activeElement === document.body) render();
+  });
+  storageMessage();
+  navigate();
 })();
-(function(){ document.getElementById("countdown").textContent="semester live · wk "+Math.max(courseWeek(),1); })();
+
 </script>
 </body>
 </html>

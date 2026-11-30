@@ -9,7 +9,116 @@
 .rb-shell .rb-recovery{padding:20px;background:#edf6fb;border:2px solid #477d90;border-radius:14px;margin:16px 0}.rb-shell .rb-recovery[hidden]{display:none}.rb-shell .rb-milestones{padding-left:24px}.rb-shell .rb-milestones li{margin:12px 0}.rb-shell .rb-milestones span{display:block;color:#486a72;font-size:.95rem}.rb-shell [data-rb-component]{scroll-margin-top:16px}.rb-shell [data-rb-component]:focus{outline:2px solid #497e87;outline-offset:5px}
 
 .rb-shell .rb-compact h2{margin-top:0}.rb-shell .rb-catalog{padding-left:1.3rem}.rb-shell .rb-catalog li{margin:12px 0}.rb-shell .rb-catalog span{display:block;color:#48666d}.rb-shell .rb-resource{display:inline-block;border:1px solid #8fb3b7;border-radius:10px;padding:12px 16px;margin:8px 0}.rb-shell label>input:not([type=checkbox]):not([type=radio]){display:block;box-sizing:border-box;width:100%;min-height:46px;font:inherit;padding:10px;border:1px solid #9bb9be;border-radius:8px}.rb-shell .rb-card>label{display:block;margin:14px 0}
-</style><style>body{margin:0;background:#f0f5f5;color:#173e45;font:16px/1.5 system-ui,sans-serif}header{background:white;border-bottom:1px solid #bdd4d7;padding:14px 5%;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}header a{color:#12665e;font-weight:700}main{padding:12px 5%}button{font:inherit;background:white;border:1px solid #9dbabd;color:#173e45;border-radius:9px;padding:9px 14px}button:disabled{opacity:.45}a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #d58c25;outline-offset:3px}footer{padding:20px;text-align:center;color:#496b71;font-size:.9rem}</style></head><body><header><a href="./chem231-start.html">CHEM 231 · Start here</a><span>Learn, try, check</span></header><main id="work" tabindex="-1"><p>Loading the chemistry editor…</p></main><footer>Practice evidence is separate from exam readiness. Your original course bank is preserved.</footer><script>/* OpenChemLib 9.25.2, BSD-3-Clause. Full license below. Offline synchronous wrapper. */
+</style><style>body{margin:0;background:#f0f5f5;color:#173e45;font:16px/1.5 system-ui,sans-serif}header{background:white;border-bottom:1px solid #bdd4d7;padding:14px 5%;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}header a{color:#12665e;font-weight:700}main{padding:12px 5%}button{font:inherit;background:white;border:1px solid #9dbabd;color:#173e45;border-radius:9px;padding:9px 14px}button:disabled{opacity:.45}a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #d58c25;outline-offset:3px}footer{padding:20px;text-align:center;color:#496b71;font-size:.9rem}</style><style id="study-desk-course-shell">
+.study-course-banner {
+  --course-ink: #172c29;
+  --course-link: #163e33;
+  --course-fill: #dfede2;
+  --course-line: #c4d4c7;
+  display: block;
+  padding: 0;
+  background: #fffefb;
+  color: var(--course-ink);
+  border-bottom: 1px solid #d9dfd6;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  font-family: "Avenir Next", Avenir, system-ui, sans-serif;
+}
+.study-course-banner.physics {
+  --course-ink: #2d2847;
+  --course-link: #453b6c;
+  --course-fill: #e6e6f7;
+  --course-line: #cfcde3;
+}
+.study-course-inner {
+  box-sizing: border-box;
+  max-width: 72rem;
+  min-height: 4rem;
+  margin-inline: auto;
+  padding: .35rem clamp(.75rem, 4vw, 2rem);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 1.2rem;
+  row-gap: .15rem;
+}
+.study-course-trail,
+.study-course-status {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 .6rem;
+}
+.study-course-banner .study-course-back,
+.study-course-banner .study-course-home {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--course-link);
+  text-decoration: none;
+  font-weight: 700;
+}
+.study-course-banner .study-course-back {
+  padding: .2rem .65rem;
+  gap: .35rem;
+  font: 700 .91rem/1.25 "Avenir Next", Avenir, system-ui, sans-serif;
+  background: var(--course-fill);
+  color: var(--course-link);
+  border: 1px solid var(--course-line);
+  border-radius: .55rem;
+  box-shadow: none;
+}
+.study-course-banner .study-course-back:hover {
+  border-color: currentColor;
+}
+.study-course-banner .study-course-home:hover {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.study-course-banner a:focus-visible {
+  outline: 3px solid #4970b3;
+  outline-offset: 3px;
+}
+.study-course-banner .study-course-title {
+  margin: 0;
+  color: var(--course-ink);
+  font: 500 clamp(1.12rem, 3vw, 1.55rem)/1.17 Georgia, serif;
+  letter-spacing: -.03em;
+}
+.study-course-code,
+.study-course-banner #syncdot,
+.study-course-banner .countdown {
+  color: var(--course-link);
+  font: 670 .77rem/1.35 "Avenir Next", Avenir, system-ui, sans-serif;
+}
+.study-course-code {
+  white-space: nowrap;
+}
+.study-course-banner .countdown {
+  background: var(--course-fill);
+  padding: .24rem .5rem;
+  border: 1px solid var(--course-line);
+  border-radius: .5rem;
+}
+.study-course-banner .countdown:empty { display: none; }
+@media (max-width: 32rem) {
+  .study-course-inner { column-gap: .6rem; }
+  .study-course-trail,
+  .study-course-status { gap: 0 .45rem; }
+  .study-course-status { padding-block: .1rem .25rem; }
+}
+</style>
+</head><body><header class="study-course-banner">
+  <div class="study-course-inner">
+    <div class="study-course-trail">
+      <a class="study-course-back" href="./#chem"><span aria-hidden="true">&larr;</span> Study Desk</a>
+      <a class="study-course-home study-course-title" href="./chem231-start.html">Organic Chemistry</a>
+    </div>
+    <span class="study-course-code">CHEM 231</span>
+  </div>
+</header><main id="work" tabindex="-1"><p>Loading the chemistry editor…</p></main><footer>Practice evidence is separate from exam readiness. Your original course bank is preserved.</footer><script>/* OpenChemLib 9.25.2, BSD-3-Clause. Full license below. Offline synchronous wrapper. */
 /*
 
 Copyright (c) 2015-2017, cheminfo
