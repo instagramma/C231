@@ -1538,6 +1538,12 @@ window.STUDY_COURSES.chem.quizPractice = {
     },
   });
 
+  const ozonolysis = {
+    title: 'Ozonolysis · Wiley §8.13',
+    description: 'Follow one worked drawing, then draw both products of a new alkene.',
+    label: 'Open ozonolysis',
+    href: './chem231-start.html#chapter-practice/ozonolysis',
+  };
   const fullChapter = {
     id: 'whole-chapter8',
     title: 'Chapter 8 and 9 practice',
@@ -1597,7 +1603,7 @@ window.STUDY_COURSES.chem.quizPractice = {
     };
     const featured = chemistry ? (localWiley ? wileyGuide : quizAction) : course.primary;
     const offered = chemistry
-      ? [...(localWiley ? [quizAction] : []), fullChapter, ...course.activities.filter((activity) => activity.href !== chapterPractice)]
+      ? [...(localWiley ? [quizAction] : []), ozonolysis, fullChapter, ...course.activities.filter((activity) => activity.href !== chapterPractice)]
       : course.activities;
     const primaryActivities = offered.filter((activity) =>
       !['Review', 'Drawing', 'Reference', 'Workspace'].includes(activity.category) && activity.href !== featured.href);

@@ -943,7 +943,7 @@ home();
 (function (root) {
   'use strict';
 
-  const sources = { textbook: { label: 'Klein, Organic Chemistry, Chapter 8', url: 'https://www.wiley.com/en-ca/organic-chemistry-5th-edition-p-9781394189502' } };
+  const sources = { textbook: { label: 'Klein, Organic Chemistry, Chapter 8', url: 'https://www.wiley.com/en-ca/organic-chemistry-5th-edition-p-9781394189502' }, wiley813: {label:'Wiley eText §8.13 · Ozonolysis (pp. 455–456)',url:'https://read.wiley.com/books/9781394341528/page/159/section/c08-sec-13'} };
 
   const worked = (start, reagents, products, steps) => ({start,reagents,products,steps});
   const choice = (text, feedback) => ({text,feedback});
@@ -1378,6 +1378,22 @@ home();
       }
     ]),
     unit('ozonolysis','Cut a double bond and track both carbons',['slides','lessons','table','sheet3'],[
+      {
+        id:'ch8-o3-wiley-813',title:'Ozonolysis with O₃ and DMS',sourceIds:['wiley813'],reading:'wiley813',
+        rule:'Cut the C=C bond. Put =O on each of the two carbons you just separated.',
+        why:'Keep every other bond to those carbons, including any hidden H. With DMS, an alkene carbon with an H becomes an aldehyde. One with two carbon groups becomes a ketone.',
+        worked:worked('C/C=C(/C)CC','1. O₃  2. DMS',['CC=O','CC(=O)CC'],[
+          'The carbon attached to one methyl also has a hidden H. Keep both. Adding =O gives ethanal.',
+          'The other carbon keeps its methyl and ethyl groups. Adding =O gives butan-2-one.',
+          'Start with six carbons. Ethanal has two. Butan-2-one has four.'
+        ]),
+        transfer:{
+          ...draw('Draw the two organic products. Put one in each box, in either order. Keep the methyl branch where it started.',
+            'CC(C)=CCC(C)C','1. O₃  2. DMS',['CC(=O)C','O=CCC(C)C'],
+            'The alkene carbon with two methyl groups becomes acetone. The other carbon keeps its H and the entire branched chain, giving 3-methylbutanal. Count 3 + 5 = 8 carbons.'),
+          requiresReason:false
+        }
+      },
       {
         id:'ch8-o3-reductive',title:'Turn each alkene carbon into a carbonyl',
         rule:'O₃ followed by DMS or Zn workup cuts C=C. Each original alkene carbon gets its own C=O.',
@@ -2090,7 +2106,7 @@ window.CHEM231_PRIVATE_CHALLENGES = [
 
 </script>
 <script>
-/* Private practice entry inside the existing CHEM 231 start page. */
+/* Chapter practice entry inside the existing CHEM 231 start page. */
 (function () {
   'use strict';
 
@@ -2100,6 +2116,8 @@ window.CHEM231_PRIVATE_CHALLENGES = [
   if (!core || !course || !chapters.length) return;
 
   const route = '#chapter-practice';
+  const ozonolysisRoute = route + '/ozonolysis';
+  const ozonolysisId = 'ch8-o3-wiley-813';
   const testSession = new URLSearchParams(location.search).get('qa') === '1';
   const conditionLabels = {
     'after-feedback': 'After feedback or a model', 'after-example': 'After an example',
@@ -2277,7 +2295,7 @@ window.CHEM231_PRIVATE_CHALLENGES = [
       .map(attempt => [attempt.key, attempt]));
     const lastMiss = [...latestByKey.values()].filter(attempt => attempt.ok === false && attempt.lessonId).at(-1);
     const repair = lastMiss && all.find(lesson => lesson.id === lastMiss.lessonId);
-    const first = all.find(lesson => !coverage(lesson).decisions) || all.find(lesson =>
+    const first = all.find(lesson => lesson.checks?.length && !coverage(lesson).decisions) || all.find(lesson =>
       lesson.transfer && !lesson.transfer.manual && !coverage(lesson).drawn);
     const mostRecent = all.find(lesson => lesson.id === study.lastLesson);
     const topic = chapter.chapter === 8 ? 'Alkene additions' : 'Alkynes';
@@ -2337,8 +2355,10 @@ window.CHEM231_PRIVATE_CHALLENGES = [
         (step > 0 ? button('step', step - 1, 'Previous step') : '') + (step + 1 < stepCount ? button('step', step + 1, 'Next step') : '') +
         '</div></div><details><summary>All example steps</summary><ol>' + steps + '</ol></details>' : '') +
       '<div class="pa-row">' + (lesson.checks?.length ? button('checks', lesson.id, 'Try a different example', true) : '') +
-      (lesson.transfer ? button('draw', lesson.transfer.id || lesson.id + '-draw', 'Draw a product') : '') +
-      '</div>' + sourceBox(chapter, lesson.sourceIds || unit.sourceIds) + '</section>');
+      (lesson.transfer ? button('draw', lesson.transfer.id || lesson.id + '-draw',
+        lesson.checks?.length ? 'Draw a product' : 'Try one drawing', !lesson.checks?.length) : '') +
+      '</div>' + (lesson.reading ? '<ul>' + sourceItems(chapter, [lesson.reading]) + '</ul>' :
+        sourceBox(chapter, lesson.sourceIds || unit.sourceIds)) + '</section>');
   }
 
   function exerciseQuestions(lesson, mode) {
@@ -2353,7 +2373,11 @@ window.CHEM231_PRIVATE_CHALLENGES = [
 
   function openQuestions(record, mode) {
     const items = exerciseQuestions(record.lesson, mode);
-    if (!items.length) return;
+    if (!items.length) {
+      const task = record.lesson.transfer;
+      if (task) setView({ kind: 'draw', id: task.id || record.lesson.id + '-draw', mode });
+      return;
+    }
     const firstOpen = items.findIndex(item => attemptsFor(item.id).at(-1)?.ok !== true);
     setView({ kind: 'check', id: record.lesson.id, mode, itemIds: items.map(item => item.id),
       position: Math.max(0, firstOpen) });
@@ -2468,6 +2492,7 @@ window.CHEM231_PRIVATE_CHALLENGES = [
       '<details><summary>Drawing controls</summary><p>Start with a bond, then choose atom symbols and wedge/dash bonds as needed. Draw only the requested organic structures. Equivalent rotations are accepted.</p></details>' +
       boxes + '<label for="pa-reason"><strong>' + (task.paper ? 'Describe your arrow moves and decisive clue' :
         count === 0 ? 'Write your answer and the clue you used' : 'Write the clue you used') +
+      (task.requiresReason === false ? ' (optional)' : '') +
       '</strong></label><textarea id="pa-reason">' + esc(active.reason) + '</textarea>' +
       '<p><label><input type="checkbox" id="pa-nohelp"' + (active.noHelp ? ' checked' : '') +
       '> I used no help on this attempt</label></p><p id="pa-status" role="status"></p><div class="pa-row">' +
@@ -2489,13 +2514,19 @@ window.CHEM231_PRIVATE_CHALLENGES = [
       } catch {
         app.querySelector('#pa-status').textContent = 'One saved drawing could not reopen. Its stored copy is available in the practice export.';
       }
+      let lastStructure = editor.getMolecule().getIDCode();
       editor.setOnChangeListener(event => {
         if (event.type !== 'molecule') return;
-        const molfile = editor.getMolecule().toMolfile();
+        const molecule = editor.getMolecule();
+        const molfile = molecule.toMolfile();
         if (active.molfiles[index] === molfile) return;
+        const structure = molecule.getIDCode();
+        const changed = structure !== lastStructure;
+        lastStructure = structure;
         active.molfiles[index] = molfile;
-        active.dirty = true;
+        if (changed) active.dirty = true;
         persist();
+        if (!changed) return;
         const feedbackNode = app.querySelector('.pa-feedback[role="status"]');
         if (feedbackNode) feedbackNode.hidden = true;
         const status = app.querySelector('#pa-status');
@@ -2514,8 +2545,10 @@ window.CHEM231_PRIVATE_CHALLENGES = [
       return;
     }
     active.molfiles = editors.map(editor => editor.getMolecule().getAllAtoms() ? editor.getMolecule().toMolfile() : '');
-    if (active.molfiles.some(value => !value) || !active.reason?.trim()) {
-      status.textContent = 'Enter each requested structure and your reasoning before checking.';
+    const needsReason = record.task.requiresReason !== false;
+    if (active.molfiles.some(value => !value) || (needsReason && !active.reason?.trim())) {
+      status.textContent = needsReason ? 'Enter each requested structure and your reasoning before checking.' :
+        'Draw a structure in each box before checking.';
       return;
     }
     const prior = attemptsFor(key).at(-1);
@@ -2534,7 +2567,9 @@ window.CHEM231_PRIVATE_CHALLENGES = [
       molfiles: [...active.molfiles], reason: active.reason, codes: result.results.map(item => item.code),
       reasoning: 'review-pending' };
     study.attempts.push(attempt);
-    if (record.lesson && result.ok !== null) core.schedule(study, record.lesson.id, result.ok, 'lesson');
+    if (record.lesson && result.ok !== null) {
+      core.schedule(study, record.lesson.id, result.ok, study.view.mode === 'review' ? 'review' : 'lesson');
+    }
     persist();
     render();
   }
@@ -2578,7 +2613,7 @@ window.CHEM231_PRIVATE_CHALLENGES = [
       setView({ kind: 'draw', id: value, mode: action === 'cold' ? 'cold' : 'lesson' });
     }
     if (action === 'grade-draw') gradeDraw(value);
-    if (action === 'reveal') {
+    if (action === 'reveal' && study.drafts[value]?.feedback) {
       draft(value).revealed = true;
       persist();
       render();
@@ -2606,11 +2641,15 @@ window.CHEM231_PRIVATE_CHALLENGES = [
     persist();
   });
   function syncRoute() {
-    const open = location.hash === route;
+    const openOzonolysis = location.hash === ozonolysisRoute && lessons.has(ozonolysisId);
+    const open = location.hash === route || openOzonolysis;
     app.hidden = !open;
     course.hidden = open;
     launch.hidden = open;
-    if (open) render();
+    if (openOzonolysis) {
+      study.chapter = 8;
+      setView({ kind: 'lesson', id: ozonolysisId, step: 0 });
+    } else if (open) render();
     else destroyEditors();
   }
   window.addEventListener('hashchange', syncRoute);
