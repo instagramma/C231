@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f6f5ef">
-<meta name="study-release" content="3.151">
+<meta name="study-release" content="3.155">
 <title>Study Desk</title>
 <style>
 :root {
@@ -1572,6 +1572,60 @@ window.STUDY_COURSES.chem.quizPractice = {
     </article>`).join('')}</div>`;
   }
 
+  const examWorksheetAction = {
+    title: 'Exam worksheets',
+    description: 'Work through alkene, alkyne, and mixed exam questions on paper.',
+    label: 'Open exam worksheets',
+    href: '#chem/worksheets',
+  };
+
+  const worksheetPosts = {
+    exam2: ['Exam 2 worksheet', 'organic-1-exam-2-76720467'],
+    final: ['Final exam worksheet', 'organic-1-final-76720113'],
+    alkenes: ['Alkene lesson', 'alkene-reactions-76720589'],
+    alkeneSynthesis: ['More alkene reactions', 'alkene-reactions-76720563'],
+    alkynes: ['Alkyne lesson', 'alkyne-reactions-76720522'],
+    substitution: ['SN2, SN1, E1 and E2 worksheet', 'sn2-sn1-e1-e2-76720695'],
+    stereo: ['Stereochemistry worksheet', 'stereochemistry-76721200'],
+    newman: ['Newman projections worksheet', 'newman-pdf-76722243'],
+    rotation: ['Optical activity and specific rotation worksheet', 'optical-activity-76721068'],
+  };
+
+  function worksheetPost(key, classes = 'source-link') {
+    const [label, slug] = worksheetPosts[key];
+    const href = 'https://www.patreon.com/MathScienceTutor/posts/' + slug;
+    return `<a class="${classes}" href="${html(href)}" target="_blank" rel="noopener noreferrer">${html(label)} <span aria-hidden="true">↗</span></a>`;
+  }
+
+  function examWorksheets() {
+    return `${back('Chemistry', '#chem')}${intro('Exam worksheets', '', courses.chem.code)}
+      <section class="practice" aria-labelledby="worksheet-alkenes">
+        <h2 id="worksheet-alkenes">Chapter 8 · Alkenes</h2>
+        <p>Open Exam 2 and find three alkene reactions. Draw each product on paper before checking. For synthesis, draw the molecule after every arrow.</p>
+        <div class="actions">${worksheetPost('exam2', 'button')}${link('Try the Chapter 8 quiz', '#chem/quiz', 'button secondary')}</div>
+        <details>
+          <summary>Help with a missed reaction</summary>
+          <p>For cleavage, start with ${link('the ozonolysis worked example', ozonolysis.href, 'source-link')}. For other reactions, find the one you missed in a lesson below and then try another problem.</p>
+          <ul><li>${worksheetPost('alkenes')}</li><li>${worksheetPost('alkeneSynthesis')}</li></ul>
+        </details>
+      </section>
+      <section class="practice" aria-labelledby="worksheet-alkynes">
+        <h2 id="worksheet-alkynes">Chapter 9 · Alkynes</h2>
+        <p>Pick three alkyne problems from Exam 2. For each one, mark the triple bond and use the reagent to decide what changes.</p>
+        <ul><li>${worksheetPost('alkynes')}</li><li>${link('Open Chapter 8 and 9 practice', chapterPractice, 'source-link')}</li></ul>
+      </section>
+      <section class="practice" aria-labelledby="worksheet-final">
+        <h2 id="worksheet-final">Final · Mixed practice</h2>
+        <p>Try five mixed questions without your notes. Mark the first step that stopped you and use a worksheet below to practice it.</p>
+        <div class="actions">${worksheetPost('final', 'button')}</div>
+        <details>
+          <summary>More worksheets by topic</summary>
+          <ul>${['substitution', 'stereo', 'newman', 'rotation'].map((key) => `<li>${worksheetPost(key)}</li>`).join('')}</ul>
+        </details>
+      </section>
+      <p class="section">Patreon worksheets and videos are by Math &amp; Science Tutor.</p>`;
+  }
+
   function home() {
     const current = [state.last, ...keys].find((key) => keys.includes(key) && practice(key) && state.seen[key] && !resumeSession(key).done);
     const due = reviewEntries().filter((entry) => entry.due <= Date.now()).length;
@@ -1603,7 +1657,7 @@ window.STUDY_COURSES.chem.quizPractice = {
     };
     const featured = chemistry ? (localWiley ? wileyGuide : quizAction) : course.primary;
     const offered = chemistry
-      ? [...(localWiley ? [quizAction] : []), ozonolysis, fullChapter, ...course.activities.filter((activity) => activity.href !== chapterPractice)]
+      ? [...(localWiley ? [quizAction] : []), ozonolysis, examWorksheetAction, fullChapter, ...course.activities.filter((activity) => activity.href !== chapterPractice)]
       : course.activities;
     const primaryActivities = offered.filter((activity) =>
       !['Review', 'Drawing', 'Reference', 'Workspace'].includes(activity.category) && activity.href !== featured.href);
@@ -1722,6 +1776,7 @@ window.STUDY_COURSES.chem.quizPractice = {
     if (route === 'home') main.innerHTML = home();
     else if (section === 'review') main.innerHTML = reviewPage(page);
     else if (route === 'physics/rehearsal') main.innerHTML = rehearsalPage();
+    else if (route === 'chem/worksheets') main.innerHTML = examWorksheets();
     else if (route === 'chem/quiz') main.innerHTML = quiz.render();
     else if (keys.includes(route)) main.innerHTML = practicePage(route);
     else main.innerHTML = coursePage(courses[section]);
@@ -1751,7 +1806,7 @@ window.STUDY_COURSES.chem.quizPractice = {
 
   function navigate() {
     const hash = location.hash.slice(1);
-    const available = ['home', 'chem', 'physics', 'physics/rehearsal', 'chem/quiz', ...keys.filter(practice)];
+    const available = ['home', 'chem', 'physics', 'physics/rehearsal', 'chem/quiz', 'chem/worksheets', ...keys.filter(practice)];
     route = available.includes(hash) || /^review(?:\/[a-z0-9-]+)?$/.test(hash) ? hash : 'home';
     if (route !== lastRoute) reviewResult = null;
     const changed = lastRoute !== undefined && lastRoute !== route;
