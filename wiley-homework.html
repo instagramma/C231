@@ -165,6 +165,29 @@ legend { font-size: clamp(1.05rem, 2.2vw, 1.24rem); font-weight: 645; padding: 0
 .redo-mechanism { display:grid; gap:.65rem; margin-block:.75rem; }
 .redo-mechanism-art { width:min(100%, 33rem); background:#fff; border:1px solid var(--line); border-radius:.35rem; }
 .redo-mechanism-art svg { display:block; width:100%; height:auto; }
+.redo-sketch { max-width:44rem; }
+.redo-sketch h5 { font:inherit; font-weight:700; margin:0 0 .55rem; }
+.redo-mechanism-tools { display:flex; flex-wrap:wrap; gap:.4rem; }
+.redo-mechanism-tools button { min-height:2.75rem; }
+.redo-mechanism-tools [aria-pressed="true"] { background:var(--green-dark); color:#fff; border-color:var(--green-dark); }
+.redo-mechanism-stage {
+  position:relative; aspect-ratio:2 / 1; width:100%; overflow:hidden;
+  background:#fff; border:1px solid #899892; border-radius:.5rem;
+}
+.redo-mechanism-starters {
+  position:absolute; inset:0; display:grid;
+  grid-template-columns:repeat(var(--redo-mechanism-columns), minmax(0, 1fr));
+  pointer-events:none; user-select:none;
+}
+.redo-mechanism-starter { min-width:0; margin:0; position:relative; }
+.redo-mechanism-starter img { position:absolute; inset:7% 10% 20%; width:80%; height:73%; object-fit:contain; }
+.redo-mechanism-starter figcaption {
+  position:absolute; inset:auto .15rem 4%; text-align:center; font-size:clamp(.73rem, 2.4vw, .9rem);
+  line-height:1.15; color:var(--muted);
+}
+.redo-mechanism-ink { position:absolute; inset:0; width:100%; height:100%; cursor:crosshair; }
+.redo-mechanism-status, .redo-sketch-note { margin:.55rem 0; color:var(--muted); }
+.redo-response details > summary { min-height:2.75rem; align-content:center; }
 .redo-choice-body { min-width:0; }
 .redo-choice-structures { display:flex; flex-wrap:wrap; gap:.3rem; }
 .redo-choice-structures img { width:min(100%, 185px); height:auto; }
@@ -596,6 +619,238 @@ if(typeof module!=='undefined'&&module.exports)module.exports=MolecularGrader;
   };
 })(window);
 
+/* The response is saved ink, with arrowheads for manually drawn electron flow. */
+window.WileyMechanismSketch = (() => {
+  'use strict';
+
+  const namespace = 'http://www.w3.org/2000/svg';
+  const width = 800;
+  const height = 400;
+  let nextMarker = 0;
+
+  function html(tag, className, text = '') {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text) node.textContent = text;
+    return node;
+  }
+
+  function svg(tag, attributes = {}) {
+    const node = document.createElementNS(namespace, tag);
+    for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+    return node;
+  }
+
+  function button(label, handler) {
+    const node = html('button', 'button secondary', label);
+    node.type = 'button';
+    node.addEventListener('click', handler);
+    return node;
+  }
+
+  function clamp(value) {
+    return Math.max(0, Math.min(1, value));
+  }
+
+  function readInk(ink) {
+    if (!Array.isArray(ink)) return [];
+    return ink.flatMap((stroke) => {
+      if (!stroke || !['arrow', 'pen'].includes(stroke.tool) || !Array.isArray(stroke.points)) return [];
+      const points = stroke.points
+        .filter((p) => Array.isArray(p) && p.length === 2 && Number.isFinite(p[0]) && Number.isFinite(p[1]))
+        .map(([x, y]) => [clamp(x), clamp(y)]);
+      return points.length > 1 ? [{ tool: stroke.tool, points }] : [];
+    });
+  }
+
+  function drawPath({ tool, points }, marker) {
+    const coordinates = points.map(([x, y]) => [x * width, y * height]);
+    const arrow = tool === 'arrow';
+    const path = ['M', ...coordinates[0]];
+    for (let index = 1; index < coordinates.length - 1; index++) {
+      const [x, y] = coordinates[index];
+      const [nextX, nextY] = coordinates[index + 1];
+      path.push('Q', x, y, (x + nextX) / 2, (y + nextY) / 2);
+    }
+    path.push('L', ...coordinates[coordinates.length - 1]);
+    return svg('path', {
+      d: path.join(' '), fill: 'none', stroke: arrow ? '#963920' : '#173a4b',
+      'stroke-width': arrow ? 2.8 : 2.5, 'stroke-linecap': 'round',
+      'stroke-linejoin': 'round', 'vector-effect': 'non-scaling-stroke',
+      ...(arrow && { 'marker-end': 'url(#' + marker + ')' }),
+    });
+  }
+
+  function starterFigures(starters) {
+    const rows = html('div', 'redo-mechanism-starters');
+    rows.style.setProperty('--redo-mechanism-columns', String(starters.length));
+    for (const starter of starters) {
+      const { label, src } = starter ?? {};
+      if (typeof src !== 'string' || !src) continue;
+      const figure = html('figure', 'redo-mechanism-starter');
+      const image = html('img');
+      image.src = src;
+      image.alt = label || 'Given structure';
+      image.draggable = false;
+      figure.append(image);
+      if (label) figure.append(html('figcaption', '', label));
+      rows.append(figure);
+    }
+    return rows;
+  }
+
+  function mount(host, { ink, onChange, starters = [] } = {}) {
+    const sketch = html('div', 'redo-mechanism-sketch');
+    const controls = html('div', 'redo-mechanism-tools');
+    controls.setAttribute('role', 'group');
+    controls.setAttribute('aria-label', 'Mechanism drawing tools');
+    const stage = html('div', 'redo-mechanism-stage');
+    const marker = 'redo-mechanism-arrow-' + (++nextMarker);
+    const surface = svg('svg', {
+      class: 'redo-mechanism-ink', viewBox: '0 0 ' + width + ' ' + height,
+      preserveAspectRatio: 'none', role: 'img', 'aria-label': 'Your mechanism drawing',
+    });
+    surface.style.touchAction = 'none';
+    const definitions = svg('defs');
+    const arrowhead = svg('marker', {
+      id: marker, viewBox: '0 0 10 10', refX: 9, refY: 5,
+      markerWidth: 5, markerHeight: 5, orient: 'auto',
+    });
+    arrowhead.append(svg('path', {
+      d: 'M 1 1 L 9 5 L 1 9', fill: 'none', stroke: '#963920', 'stroke-width': 1.4,
+    }));
+    definitions.append(arrowhead);
+    const savedLayer = svg('g');
+    const activeLayer = svg('g');
+    surface.append(definitions, savedLayer, activeLayer);
+    if (Array.isArray(starters) && starters.length) stage.append(starterFigures(starters));
+    stage.append(surface);
+
+    const status = html('p', 'redo-mechanism-status');
+    status.setAttribute('role', 'status');
+    const directions = {
+      arrow: 'Draw a curve from the electron source to its destination. The arrowhead appears at the end.',
+      pen: 'Drag to draw or write.',
+    };
+    let tool = 'arrow';
+    let strokes = readInk(ink);
+    let undoStack = [];
+    let redoStack = [];
+    let active = null;
+
+    function select(nextTool) {
+      tool = nextTool;
+      arrowButton.setAttribute('aria-pressed', String(tool === 'arrow'));
+      penButton.setAttribute('aria-pressed', String(tool === 'pen'));
+      status.textContent = directions[tool];
+    }
+
+    function refreshControls() {
+      undoButton.disabled = !undoStack.length;
+      redoButton.disabled = !redoStack.length;
+      clearButton.disabled = !strokes.length;
+    }
+
+    function paint() {
+      savedLayer.replaceChildren(...strokes.map((stroke) => drawPath(stroke, marker)));
+      refreshControls();
+    }
+
+    function paintActive() {
+      activeLayer.replaceChildren();
+      if (active?.points.length > 1) activeLayer.append(drawPath(active, marker));
+    }
+
+    function saved(message) {
+      paint();
+      status.textContent = message;
+      onChange?.(readInk(strokes));
+    }
+
+    function commit(next, message) {
+      undoStack.push(strokes);
+      redoStack = [];
+      strokes = next;
+      saved(message);
+    }
+
+    const arrowButton = button('Curved arrow', () => select('arrow'));
+    const penButton = button('Pen', () => select('pen'));
+    const undoButton = button('Undo', () => {
+      if (!undoStack.length) return;
+      redoStack.push(strokes);
+      strokes = undoStack.pop();
+      saved('Last change undone. ' + directions[tool]);
+    });
+    const redoButton = button('Redo', () => {
+      if (!redoStack.length) return;
+      undoStack.push(strokes);
+      strokes = redoStack.pop();
+      saved('Change restored. ' + directions[tool]);
+    });
+    const clearButton = button('Clear drawing', () => {
+      if (strokes.length) commit([], 'Drawing cleared. Undo is available.');
+    });
+    controls.append(arrowButton, penButton, undoButton, redoButton, clearButton);
+    sketch.append(controls, status, stage);
+    host.append(sketch);
+    select(tool);
+    paint();
+
+    function point(event) {
+      const bounds = surface.getBoundingClientRect();
+      if (!bounds.width || !bounds.height) return null;
+      const rounded = (value) => Math.round(clamp(value) * 10000) / 10000;
+      return [rounded((event.clientX - bounds.left) / bounds.width), rounded((event.clientY - bounds.top) / bounds.height)];
+    }
+
+    function extend(event) {
+      const next = point(event);
+      if (!next) return;
+      const last = active.points.at(-1);
+      if (Math.hypot((next[0] - last[0]) * width, (next[1] - last[1]) * height) >= 2) active.points.push(next);
+    }
+
+    surface.addEventListener('pointerdown', (event) => {
+      if (active || event.isPrimary === false || (event.pointerType === 'mouse' && event.button !== 0)) return;
+      const start = point(event);
+      if (!start) return;
+      event.preventDefault();
+      active = { pointerId: event.pointerId, tool, points: [start] };
+      try { surface.setPointerCapture(event.pointerId); } catch { /* The pointer may already have ended. */ }
+    });
+    surface.addEventListener('pointermove', (event) => {
+      if (event.pointerId !== active?.pointerId) return;
+      event.preventDefault();
+      extend(event);
+      paintActive();
+    });
+    surface.addEventListener('pointerup', (event) => {
+      if (event.pointerId !== active?.pointerId) return;
+      event.preventDefault();
+      extend(event);
+      const { tool: strokeTool, points } = active;
+      active = null;
+      paintActive();
+      if (points.length > 1) commit([...strokes, { tool: strokeTool, points }], directions[tool]);
+    });
+    function cancel(event) {
+      if (event.pointerId !== active?.pointerId) return;
+      active = null;
+      paintActive();
+    }
+    surface.addEventListener('pointercancel', cancel);
+    surface.addEventListener('lostpointercapture', cancel);
+
+    return () => {
+      active = null;
+      sketch.remove();
+    };
+  }
+
+  return { mount };
+})();
+
 (function (root, startWileyReview) {
   if (location.protocol === 'file:' && root.WILEY_GUIDE) startWileyReview();
   else root.startWileyReview = startWileyReview;
@@ -627,6 +882,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=MolecularGrader;
   let assignment;
   let activeRun;
   let editor;
+  let disposeSketch;
 
   function element(tag, text = '', attrs = {}) {
     const node = document.createElement(tag);
@@ -793,7 +1049,8 @@ if(typeof module!=='undefined'&&module.exports)module.exports=MolecularGrader;
   }
 
   function hasDraft(response) {
-    return Boolean(response.submitted || response.paper || response.selected?.length || response.text?.trim() || response.molfile);
+    return Boolean(response.submitted || response.paper || response.selected?.length ||
+      response.text?.trim() || response.molfile || response.ink?.length);
   }
 
   function sameChoices(first, second) {
@@ -932,6 +1189,75 @@ if(typeof module!=='undefined'&&module.exports)module.exports=MolecularGrader;
     '8A:5:step3': halohydrin.slice(3, 5),
   };
 
+  const svgSource = svg => 'data:image/svg+xml,' + encodeURIComponent(svg);
+  const reactionStarter = (label, art) => ({
+    label,
+    src: svgSource('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 100">' +
+      '<g font-family="system-ui, sans-serif" fill="#172e2a" text-anchor="middle">' + art + '</g></svg>'),
+  });
+  const alkene = reactionStarter('2-methylbut-1-ene',
+    '<path d="M24 74 60 54 94 74 132 53 M25 66 53 50 M60 54V20" ' +
+    'fill="none" stroke="#172e2a" stroke-width="2.6" stroke-linecap="round"/>');
+  const hydronium = reactionStarter('Hydronium',
+    '<path d="M52 52H67 M80 37V27 M105 52H119" stroke="#172e2a" stroke-width="2.3"/>' +
+    '<text font-size="20"><tspan x="41" y="59">H</tspan><tspan x="80" y="22">H</tspan>' +
+    '<tspan x="85" y="59">O⁺</tspan><tspan x="130" y="59">H</tspan></text>' +
+    '<circle cx="77" cy="68" r="1.7"/><circle cx="83" cy="68" r="1.7"/>');
+  const water = reactionStarter('Water',
+    '<path d="M43 62 66 50 M94 50 117 62" stroke="#172e2a" stroke-width="2.3"/>' +
+    '<text font-size="20"><tspan x="34" y="74">H</tspan><tspan x="80" y="51">O</tspan>' +
+    '<tspan x="127" y="74">H</tspan></text>' +
+    '<circle cx="67" cy="30" r="1.7"/><circle cx="73" cy="26" r="1.7"/>' +
+    '<circle cx="87" cy="26" r="1.7"/><circle cx="93" cy="30" r="1.7"/>');
+  const protonatedAlcohol = reactionStarter('Protonated 2-methylbutan-2-ol',
+    '<path d="M13 66 42 48 70 65 99 81 M70 65V91 M74 60 91 45 M98 30V19 M117 41H130" ' +
+    'fill="none" stroke="#172e2a" stroke-width="2.4" stroke-linecap="round"/>' +
+    '<text font-size="18"><tspan x="98" y="16">H</tspan><tspan x="101" y="47">O⁺</tspan>' +
+    '<tspan x="138" y="47">H</tspan></text>' +
+    '<circle cx="106" cy="55" r="1.5"/><circle cx="111" cy="53" r="1.5"/>');
+  const hydrogenBromide = reactionStarter('Hydrogen bromide',
+    '<path d="M55 50H87" stroke="#172e2a" stroke-width="2.4"/>' +
+    '<text font-size="21"><tspan x="43" y="57">H</tspan><tspan x="102" y="57">Br</tspan></text>' +
+    '<path d="M99 34h0m6 0h0m11 12h0m0 7h0m-17 11h0m6 0h0" ' +
+    'stroke="#172e2a" stroke-width="3.4" stroke-linecap="round"/>');
+  const bromine = reactionStarter('Bromine',
+    '<path d="M55 50H105" stroke="#172e2a" stroke-width="2.4"/>' +
+    '<text font-size="21"><tspan x="40" y="57">Br</tspan><tspan x="120" y="57">Br</tspan></text>' +
+    '<path d="M37 34h0m6 0h0m-19 12h0m0 7h0m13 11h0m6 0h0 ' +
+    'M117 34h0m6 0h0m13 12h0m0 7h0m-19 11h0m6 0h0" ' +
+    'stroke="#172e2a" stroke-width="3.4" stroke-linecap="round"/>');
+
+  function isMechanism(part, prompt, choice) {
+    if (choice) return false;
+    return /\bcurved arrows\b/i.test(prompt) ||
+      /\b(?:draw|show|complete|finish|continue|start)\b[^.]*\bmechanism\b/i.test(prompt) ||
+      Boolean(part.starter && /\bstep\b/i.test(part.label));
+  }
+
+  function mechanismStarters(id, part, prompt, frames) {
+    if (id === '8A:3') return [alkene, hydronium];
+    if (id === '8A:3:c3') return [protonatedAlcohol, water];
+    if (id.startsWith('8B:17:') && frames?.[0]?.svg) {
+      const artwork = element('div');
+      artwork.innerHTML = frames[0].svg;
+      const svg = artwork.firstElementChild;
+      svg.querySelectorAll('title, [data-electron-arrow]').forEach(node => node.remove());
+      return [{ label: 'Starting structures for this step', src: svgSource(svg.outerHTML) }];
+    }
+    const starters = [];
+    const given = part.starter ?? (part.id === 'arrows' ? part.structure?.smiles : null);
+    if (typeof given === 'string') {
+      const image = moleculePicture(given, 'Starting structure for this step');
+      const src = image?.getAttribute('src') || image?.querySelector('img')?.getAttribute('src');
+      if (src) starters.push({ label: 'Starting structure for this step', src });
+    }
+    if (id === '8A:3:c2' || /with (?:a second )?water/i.test(prompt)) starters.push(water);
+    if (given && /with H₃O⁺/i.test(prompt)) starters.push(hydronium);
+    if (given && /with HBr\b/i.test(prompt)) starters.push(hydrogenBromide);
+    if (given && /with Br₂/i.test(prompt)) starters.push(bromine);
+    return starters;
+  }
+
   function hasWorkedAnswer(check, frames) {
     return Boolean(check?.summary || frames?.length || check?.steps?.length ||
       check?.image || check?.molecules?.length);
@@ -1014,7 +1340,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=MolecularGrader;
     }
   }
 
-  function responseForm(item, part) {
+  function responseForm(item, part, prompt) {
     const run = activeRun;
     const key = responseKey(item.n, part);
     const response = run.responses[key] || {};
@@ -1022,11 +1348,14 @@ if(typeof module!=='undefined'&&module.exports)module.exports=MolecularGrader;
     const choice = Object.hasOwn(part, 'choice') ? part.choice : choices[id];
     const check = Object.hasOwn(part, 'check') ? part.check : selfChecks[id];
     const frames = arrowsByPart[id];
+    const mechanism = isMechanism(part, prompt, choice);
+    const structureTask = !mechanism && !choice && (check?.draw || /^Draw\b/i.test(prompt));
     const form = element('form', '', { class: 'redo-response', 'aria-label': 'Your answer' });
     const problem = element('p', '', { class: 'redo-problem', role: 'status' });
     const result = element('div', '', { class: 'redo-answer-state', 'aria-live': 'polite', tabindex: '-1' });
+    const hasAnswer = hasWorkedAnswer(check, frames);
     const submitLabel = choice?.answer?.length || check?.draw ? 'Check answer' :
-      hasWorkedAnswer(check, frames) ? 'Save and show answer' : 'Save for self-review';
+      hasAnswer ? 'Save and show answer' : 'Save for self-review';
     const confirm = element('button', submitLabel,
       { class: 'button', type: 'submit' });
     form.append(element('h4', 'Your answer'));
@@ -1037,8 +1366,39 @@ if(typeof module!=='undefined'&&module.exports)module.exports=MolecularGrader;
       save();
       result.replaceChildren();
       problem.textContent = '';
+      updateConfirm();
       updateHeader();
     }
+
+    function updateConfirm() {
+      confirm.textContent = mechanism && !response.molfile
+        ? (hasAnswer ? 'Save and show answer' : 'Save for self-review') : submitLabel;
+    }
+
+    if (mechanism) {
+      const sketch = element('section', '', { class: 'redo-sketch', 'aria-label': 'Draw curved arrows' });
+      sketch.append(element('h5', 'Draw curved arrows'));
+      form.append(sketch);
+      disposeSketch = window.WileyMechanismSketch.mount(sketch, {
+        ink: response.ink,
+        starters: mechanismStarters(id, part, prompt, frames),
+        onChange(ink) {
+          response.ink = ink;
+          changed();
+        },
+      });
+      if (hasAnswer) form.append(element('p', 'Compare your arrows with the worked answer after you save.',
+        { class: 'redo-sketch-note' }));
+    }
+
+    const pad = disclosure(mechanism ? 'Draw the structure' : 'Molecule drawing pad');
+    pad.open = structureTask;
+    pad.addEventListener('toggle', () => {
+      if (pad.open && pad.isConnected && !editor && !pad.querySelector('.redo-draw')) {
+        attachDrawing(pad, response, changed, id === '8A:3' ? 'C=C(C)CC' : part.starter);
+      }
+    });
+    if (mechanism || structureTask) form.append(pad);
 
     if (choice) {
       const group = element('fieldset');
@@ -1075,17 +1435,10 @@ if(typeof module!=='undefined'&&module.exports)module.exports=MolecularGrader;
         response.text = writing.value;
         changed();
       });
-      form.append(label, writing);
+      if (mechanism || structureTask) form.append(disclosure('Add written notes', label, writing));
+      else form.append(label, writing);
     }
 
-    const padDescription = choice ? 'Draw a structure to work out your choice.' :
-      'Draw structures here. For curved arrows, use paper and record the steps above.';
-    const pad = disclosure('Open drawing pad', element('p', padDescription));
-    pad.addEventListener('toggle', () => {
-      if (pad.open && pad.isConnected && !editor && !pad.querySelector('.redo-draw')) {
-        attachDrawing(pad, response, changed, part.starter);
-      }
-    });
     const paper = element('label', '', { class: 'redo-paper' });
     const paperTried = element('input', '', { type: 'checkbox' });
     paperTried.checked = response.paper ?? false;
@@ -1094,10 +1447,11 @@ if(typeof module!=='undefined'&&module.exports)module.exports=MolecularGrader;
       changed();
     });
     paper.append(paperTried, element('span', 'I answered on paper'));
-    form.append(pad, paper, confirm, problem, result);
+    if (!mechanism && !structureTask) form.append(pad);
+    form.append(paper, confirm, problem, result);
     form.addEventListener('submit', (event) => {
       event.preventDefault();
-      if (!response.paper && !response.selected?.length && !response.text?.trim() && !response.molfile) {
+      if (!hasDraft(response)) {
         problem.textContent = 'Enter an answer first or mark that you answered on paper.';
         return;
       }
@@ -1109,12 +1463,15 @@ if(typeof module!=='undefined'&&module.exports)module.exports=MolecularGrader;
       result.focus({ preventScroll: true });
       result.scrollIntoView({ block: 'nearest' });
     });
+    updateConfirm();
     answerStatus(result, response, choice, check, frames);
     return form;
   }
 
   function render() {
     destroyEditor();
+    disposeSketch?.();
+    disposeSketch = null;
     const item = sets[assignment].find(({ n }) => n === activeRun.question) || sets[assignment][0];
     activeRun.question = item.n;
     const parts = partsFor(item.n);
@@ -1122,6 +1479,16 @@ if(typeof module!=='undefined'&&module.exports)module.exports=MolecularGrader;
     const conflict = assignment === '8B' && [14, 15].includes(item.n);
     const card = element('article', '', { class: 'practice redo-card' });
     const initial = part.id === basePart.id;
+    const hydrationStart = initial && assignment === '8A' && item.n === 3;
+    const prompt = hydrationStart
+      ? '2-Methylbut-1-ene reacts with H₃O⁺ to make 2-methylbutan-2-ol. Draw the curved arrows for the first step. Then draw the organic intermediate.'
+      : (part.prompt ?? (initial ? item.promptType : '') ?? '')
+        .replace(/\s*Draw the organic result in the pad\. Work out the curved arrows on paper and compare them with the worked answer\./g,
+          ' Draw the curved arrows and the organic intermediate.')
+        .replace(/Draw the curved arrows on paper, then compare them with the worked answer\./g, 'Draw the curved arrows.')
+        .replace(/^On paper, draw /, 'Draw ')
+        .replace(/curved arrows on paper/g, 'curved arrows')
+        .replace(/in the pad or on paper/g, 'in the structure editor');
     card.append(element('h3', 'Question ' + item.n, { tabindex: '-1' }));
     if (parts.length > 1) {
       const field = element('div', '', { class: 'redo-field redo-part-field' });
@@ -1136,12 +1503,20 @@ if(typeof module!=='undefined'&&module.exports)module.exports=MolecularGrader;
       field.append(element('label', 'Part', { for: 'redo-part' }), select);
       card.append(field);
     }
-    if (part.prompt || initial) card.append(element('p', part.prompt ?? item.promptType, { class: 'redo-prompt' }));
-    if (part.structure) card.append(figures(part.structure));
+    if (prompt) card.append(element('p', prompt, { class: 'redo-prompt' }));
+    const hasAnnotatedStarter = assignment === '8B' && item.n === 17 && !initial;
+    if (part.structure && !hasAnnotatedStarter) card.append(figures(part.structure));
     if (conflict || (initial && item.flag)) card.append(element('p',
       conflict ? 'The saved prompt and reaction editor show different problems. Check this question in Wiley.' : item.flag,
       { class: 'redo-source-warning' }));
-    card.append(...questionSource(item, part, conflict), responseForm(item, part));
+    const source = questionSource(item, part, conflict);
+    const form = responseForm(item, part, prompt);
+    if (hydrationStart) {
+      const details = source.pop();
+      details.append(...source);
+      card.append(form, details);
+    } else card.append(...source, form);
+    if (part.structure && hasAnnotatedStarter) card.append(disclosure('Reaction reference', figures(part.structure)));
     if (initial && item.hint && !conflict) card.append(disclosure('Show a first-step hint', element('p', item.hint)));
     host.replaceChildren(card);
     updateHeader();
