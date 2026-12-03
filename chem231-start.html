@@ -809,12 +809,17 @@ home();
 #pa-app .pa-arrow { font-size:1.5rem; color:var(--pa-blue); }
 #pa-app fieldset { margin:0 0 .85rem; padding:0; border:0; }
 #pa-app legend { margin-bottom:.55rem; font-weight:650; }
+#pa-app fieldset > .pa-mols { margin-bottom:.65rem; }
 #pa-app .pa-choice { display:flex; align-items:flex-start; gap:.55rem; border:1px solid var(--pa-line); padding:.65rem .7rem; border-radius:.55rem; min-height:44px; cursor:pointer; }
 #pa-app .pa-choice:has(input:checked) { outline:2px solid var(--pa-blue); background:var(--pa-wash); }
 #pa-app .pa-choice input { flex:0 0 auto; margin-top:.3rem; }
 #pa-app .pa-choice > span { min-width:0; }
 #pa-app .pa-choice figure { max-width:14rem; }
 #pa-app .pa-feedback { border-left:4px solid var(--pa-blue); background:var(--pa-wash); padding:.75rem; margin:.85rem 0; overflow-wrap:anywhere; }
+#pa-app .pa-lesson-stepper { display:grid; gap:.7rem; padding:clamp(.65rem, 2vw, 1rem); background:var(--pa-wash); border:1px solid var(--pa-line); border-radius:.65rem; }
+#pa-app .pa-step-caption p:last-child { margin-bottom:0; }
+#pa-app .pa-step-art { display:grid; place-items:center; min-width:0; background:#fff; border:1px solid var(--pa-line); border-radius:.45rem; padding:.1rem .25rem; }
+#pa-app .pa-step-art svg { display:block; width:100%; max-width:42rem; height:auto; }
 #pa-app .pa-drawing { max-width:100%; width:100%; height:clamp(220px, 45vh, 345px); border:1px solid var(--pa-line); border-radius:.55rem; overflow:hidden; background:#fff; }
 #pa-app textarea { width:100%; min-height:6rem; padding:.7rem; border:1px solid var(--pa-line); border-radius:.55rem; font:inherit; color:inherit; }
 #pa-app .pa-task { margin-block:1rem; }
@@ -826,7 +831,6 @@ home();
   #pa-app .pa-equation { grid-template-columns:1fr; }
   #pa-app .pa-equation .pa-arrow { transform:rotate(90deg); width:1.5rem; margin-left:.55rem; }
 }
-
 </style>
 <script>
 /* Shared answer and review rules for the local Chapter 8/9 study path. */
@@ -2106,16 +2110,1520 @@ window.CHEM231_PRIVATE_CHALLENGES = [
 
 </script>
 <script>
+/* Display-only treatment of alkene geometry the question does not specify. */
+(function (root) {
+  'use strict';
+
+  function depict(Molecule, smiles, width, height, id, options) {
+    const display = Molecule.fromSmiles(smiles);
+    let unspecifiedDoubleBond = false;
+    for (let bond = 0; bond < display.getAllBonds(); bond++) {
+      if (display.getBondType(bond) === Molecule.cBondTypeCross &&
+          display.getBondParity(bond) === Molecule.cBondParityUnknown) {
+        display.setBondType(bond, Molecule.cBondTypeDouble);
+        unspecifiedDoubleBond = true;
+      }
+    }
+    return { svg: display.toSVG(width, height, id, options), unspecifiedDoubleBond };
+  }
+
+  const api = { depict, note: 'E/Z unspecified' };
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.Chem231MoleculePicture = api;
+})(typeof window === 'undefined' ? globalThis : window);
+</script>
+<script>
+/* Original curved-arrow drawings for the introductory HBr and halohydrin lessons. */
+(function (root) {
+  'use strict';
+
+  const ink = '#172f38';
+  const flow = '#116f76';
+  const halogen = '#a12b2b';
+  const bond = (x1, y1, x2, y2) =>
+    '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 +
+    '" stroke="' + ink + '" stroke-width="3" stroke-linecap="round"/>';
+  const label = (x, y, value, color = ink, size = 22) =>
+    '<text x="' + x + '" y="' + y + '" text-anchor="middle" dominant-baseline="central" fill="' +
+    color + '" font-size="' + size + '">' + value + '</text>';
+  const pair = (x, y, vertical = false) =>
+    '<circle cx="' + x + '" cy="' + y + '" r="1.8" fill="' + ink + '"/>' +
+    '<circle cx="' + (x + (vertical ? 0 : 5)) + '" cy="' + (y + (vertical ? 5 : 0)) +
+    '" r="1.8" fill="' + ink + '"/>';
+
+  function curvedArrow(x, y, controlX, controlY, endX, endY) {
+    const length = Math.hypot(endX - controlX, endY - controlY);
+    const dx = (endX - controlX) / length;
+    const dy = (endY - controlY) / length;
+    const baseX = endX - 9 * dx;
+    const baseY = endY - 9 * dy;
+    return '<g data-electron-arrow="pair" fill="' + flow + '">' +
+      '<path d="M' + x + ' ' + y + ' Q' + controlX + ' ' + controlY + ' ' + endX + ' ' + endY +
+      '" fill="none" stroke="' + flow + '" stroke-width="2.4" stroke-linecap="round"/>' +
+      '<path d="M' + endX + ' ' + endY + ' L' + (baseX - 4 * dy) + ' ' + (baseY + 4 * dx) +
+      ' L' + (baseX + 4 * dy) + ' ' + (baseY - 4 * dx) + ' Z"/></g>';
+  }
+
+  function frame(title, text, description, art) {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 205" role="img">' +
+      '<title>' + description + '</title><g font-family="system-ui, sans-serif">' +
+      art + '</g></svg>';
+    return { title, text, svg };
+  }
+
+  const leftMethyls = bond(180, 113, 135, 76) + bond(180, 113, 131, 151);
+  const alkene = leftMethyls + bond(180, 113, 255, 113) + bond(184, 104, 251, 104);
+  const alkane = leftMethyls + bond(180, 113, 255, 113);
+  const methylOnRight = bond(255, 113, 304, 143);
+  const newH = bond(255, 113, 255, 78) + label(255, 65, 'H');
+
+  function hbr(internal) {
+    const right = internal ? methylOnRight : '';
+    const activeEnd = internal ? 'less substituted alkene carbon' : 'terminal alkene carbon';
+    return [
+      frame('Use the double bond to take H',
+        'Draw one arrow from the π bond to H. Draw a second arrow from the H–Br bond to Br. H joins the ' +
+        activeEnd + ' in this step.',
+        'The alkene π electrons attack H while the H–Br bond electrons go to Br.',
+        alkene + right + label(255, 55, 'H') + bond(271, 55, 305, 55) +
+        label(327, 55, 'Br', halogen) + pair(336, 37) + pair(340, 51, true) + pair(336, 70) +
+        curvedArrow(220, 104, 232, 66, 246, 58) + curvedArrow(288, 55, 298, 26, 315, 46)),
+      frame('Let bromide attack the carbocation',
+        'The double bond is now single. The plus sign is on the carbon with three carbon neighbors. A bromide lone pair makes the new C–Br bond.',
+        'After protonation, a lone pair on bromide attacks the tertiary carbocation.',
+        alkane + right + newH + label(187, 89, '⁺', halogen, 26) + label(61, 116, 'Br⁻', halogen) +
+        pair(57, 96) + pair(57, 137) + pair(39, 113, true) + pair(85, 113, true) +
+        curvedArrow(88, 115, 114, 91, 175, 110)),
+      frame('Check where H and Br ended up',
+        'Br is on the more substituted carbon. The new H is on the other carbon. Count the carbon atoms again and check that the product is neutral.',
+        'Neutral addition product with Br on the more substituted carbon and the new H on the other carbon.',
+        alkane + right + newH + bond(180, 113, 180, 161) + label(180, 175, 'Br', halogen)),
+    ];
+  }
+
+  const neutralBr = label(255, 159, 'Br', halogen) + bond(255, 113, 255, 145);
+  const bridge = alkane + bond(180, 113, 207, 75) + bond(255, 113, 228, 75) +
+    label(217, 62, 'Br⁺', halogen);
+  const bondedO = bond(180, 113, 180, 68);
+  const oxonium = alkane + bondedO + neutralBr + label(180, 55, 'O⁺', halogen) +
+    bond(165, 53, 139, 53) + label(128, 53, 'H') +
+    bond(194, 51, 213, 40) + label(225, 35, 'H') + pair(178, 35);
+
+  root.CHEM231_MECHANISM_CORE = {
+    'ch8-intro-read': hbr(false),
+    'ch8-hx-mark': hbr(true),
+    'ch8-halohydrin': [
+      frame('Make a bromonium bridge',
+        'Three arrows go together. The π bond attacks the nearer Br. The Br–Br bond gives its pair to the far Br. A lone pair on the nearer Br bonds to the other alkene carbon.',
+        'Three paired-electron arrows form a bromonium bridge and release bromide.',
+        alkene + label(219, 53, 'Br', halogen) + label(310, 53, 'Br', halogen) + bond(238, 53, 292, 53) +
+        pair(202, 65, true) + pair(213, 34) + pair(223, 70) +
+        pair(317, 36) + pair(330, 52, true) + pair(316, 70) +
+        curvedArrow(239, 104, 259, 74, 232, 59) +
+        curvedArrow(266, 53, 274, 22, 300, 43) +
+        curvedArrow(201, 68, 174, 68, 180, 109)),
+      frame('Open the bridge with water',
+        'A water lone pair attacks the more substituted carbon from the opposite face of the bridge. The bond from that carbon to Br gives its pair back to Br.',
+        'Water opens the bromonium bridge at the carbon with two methyl groups.',
+        bridge + label(66, 122, 'O') + label(38, 101, 'H', ink, 17) +
+        label(38, 143, 'H', ink, 17) + bond(47, 107, 57, 116) + bond(47, 137, 57, 128) +
+        pair(76, 112, true) + pair(75, 135) + pair(209, 43) + pair(229, 66, true) +
+        curvedArrow(80, 115, 123, 107, 175, 111) + curvedArrow(194, 93, 181, 64, 206, 67)),
+      frame('Check the charged oxygen',
+        'Water has bonded to carbon and still holds both of its H atoms. The three bonds on that oxygen give it a positive charge.',
+        'The bridge is open. Br remains on the terminal carbon and the attached water is an oxonium ion.',
+        oxonium),
+      frame('Remove one H from oxygen',
+        'The attached oxygen has three bonds and a plus sign. Another water takes one H. Draw the O–H bond pair back to the oxygen on the carbon chain.',
+        'Water deprotonates the oxonium ion, leaving a neutral alcohol.',
+        oxonium +
+        label(69, 56, 'O') + label(42, 38, 'H', ink, 17) + label(42, 74, 'H', ink, 17) +
+        bond(49, 42, 61, 50) + bond(49, 70, 61, 62) + pair(80, 47, true) + pair(75, 69) +
+        curvedArrow(84, 50, 102, 32, 119, 46) + curvedArrow(151, 53, 154, 79, 170, 62)),
+      frame('Check the halohydrin',
+        'OH is on the more substituted carbon. Br is on the other carbon. This example has no stereocenter because the OH-bearing carbon has two identical methyl groups.',
+        'Neutral halohydrin with OH and Br on neighboring carbons.',
+        alkane + bondedO + neutralBr + label(180, 53, 'OH', halogen)),
+    ],
+  };
+})(window);
+</script>
+<script>
+/* Original step diagrams for Chapter 8 worked examples. View labels describe
+   the drawing, while the lesson explains which atoms and bonds to follow. */
+(function (root) {
+  'use strict';
+
+  const ink = '#142c35';
+  const teal = '#087f83';
+  const violet = '#6945a6';
+  const bromine = '#a32f26';
+  const guide = '#8ca0aa';
+  const mid = ([x, y], [u, v]) => [(x + u) / 2, (y + v) / 2];
+  const move = ([x, y], dx, dy) => [x + dx, y + dy];
+  const fmt = (value) => Math.round(value * 100) / 100;
+  const coords = (p) => p.map(fmt).join(' ');
+  const escape = (text) => String(text).replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;'
+  })[c]);
+  const attrColor = (color) => color || ink;
+  const direction = ([x, y], [u, v]) => {
+    const length = Math.hypot(u - x, v - y) || 1;
+    return [(u - x) / length, (v - y) / length];
+  };
+
+  function canvas(width, height) {
+    const elements = [];
+    function bond(a, b, options = {}) {
+      const { order = 1, color, trimA = 0, trimB = 0, face, dashed = false, offset = 0 } = options;
+      const [ux, uy] = direction(a, b);
+      const [x, y] = move(a, ux * trimA, uy * trimA);
+      const [u, v] = move(b, -ux * trimB, -uy * trimB);
+      const edge = attrColor(color);
+      if (face === 'front') {
+        elements.push('<path d="M ' + coords([x, y]) + ' L ' +
+          coords([u - uy * 6, v + ux * 6]) + ' L ' + coords([u + uy * 6, v - ux * 6]) +
+          ' Z" fill="' + edge + '"/>');
+        return;
+      }
+      if (face === 'back') {
+        const halfWidth = 5.5;
+        for (let i = 1; i <= 6; i += 1) {
+          const p = i / 6;
+          const center = [x + (u - x) * p, y + (v - y) * p];
+          bond(move(center, -uy * p * halfWidth, ux * p * halfWidth),
+               move(center, uy * p * halfWidth, -ux * p * halfWidth), { color: edge });
+        }
+        return;
+      }
+      const separations = order === 2 ? [-2.7, 2.7] : order === 3 ? [-5, 0, 5] : [0];
+      for (const separate of separations) {
+        const spread = separate + offset;
+        elements.push('<path d="M ' + coords([x - uy * spread, y + ux * spread]) +
+          ' L ' + coords([u - uy * spread, v + ux * spread]) + '" fill="none" stroke="' +
+          edge + '" stroke-width="2.6" stroke-linecap="round"' +
+          (dashed ? ' stroke-dasharray="3 5"' : '') + '/>');
+      }
+    }
+    function label(p, value, { color, size = 19, anchor = 'middle', weight = 550 } = {}) {
+      elements.push('<text x="' + fmt(p[0]) + '" y="' + fmt(p[1]) + '" text-anchor="' + anchor +
+        '" dominant-baseline="central" fill="' + attrColor(color) + '" font-size="' + size +
+        '" font-weight="' + weight + '">' + escape(value) + '</text>');
+    }
+    function dot([x, y], color = ink, radius = 2.2) {
+      elements.push('<circle cx="' + x + '" cy="' + y + '" r="' + radius + '" fill="' + color + '"/>');
+    }
+    function pair(p, color) {
+      dot(move(p, -3, 0), color, 1.75);
+      dot(move(p, 3, 0), color, 1.75);
+    }
+    function halo([x, y], radius, color = teal) {
+      elements.push('<circle cx="' + x + '" cy="' + y + '" r="' + radius +
+        '" fill="' + color + '" fill-opacity=".08" stroke="' + color +
+        '" stroke-width="1.7" stroke-dasharray="3 4"/>');
+    }
+    function arrow(a, b, c, d, { fishhook = false, color = teal } = {}) {
+      const [ux, uy] = direction(c, d);
+      const h1 = move(d, -ux * 9 + uy * 4, -uy * 9 - ux * 4);
+      const h2 = move(d, -ux * 9 - uy * 4, -uy * 9 + ux * 4);
+      elements.push('<path d="M ' + coords(a) + ' C ' + [b, c, d].map(coords).join(', ') +
+        ' M ' + coords(h1) + ' L ' + coords(d) + (fishhook ? '' : ' L ' + coords(h2)) +
+        '" fill="none" stroke="' + color + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>');
+    }
+    function cut(a, b) {
+      const [ux, uy] = direction(a, b);
+      const center = mid(a, b);
+      bond(move(center, -uy * 21, ux * 21), move(center, uy * 21, -ux * 21), { color: violet, dashed: true });
+      label(move(center, 0, -35), 'cut', { color: violet, size: 15 });
+    }
+    function ring(points, double = null) {
+      points.forEach((p, i) => bond(p, points[(i + 1) % points.length], { order: i === double ? 2 : 1 }));
+    }
+    function heading(p, value) {
+      label(p, value, { color: violet, size: 15, weight: 650 });
+    }
+    return {
+      bond, label, pair, dot, halo, arrow, cut, ring, heading,
+      svg(title, description) {
+        return '<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="' +
+          escape(title) + '" class="reaction-step-svg" viewBox="0 0 ' + width + ' ' + height +
+          '" width="' + width + '" height="' + height + '" font-family="system-ui, sans-serif">' +
+          '<title>' + escape(title) + '</title><desc>' + escape(description) + '</desc>' +
+          '<rect width="100%" height="100%" rx="12" fill="#fff"/>' + elements.join('') + '</svg>';
+      }
+    };
+  }
+
+  const frame = (title, text, draw, kind = 'mechanism', size = [420, 208]) => {
+    const picture = canvas(...size);
+    draw(picture);
+    return { title, text, kind, svg: picture.svg(title, text) };
+  };
+  const analysis = (title, text, draw, size) => frame(title, text, draw, 'analysis', size);
+  const outcome = (title, text, draw, size) => frame(title, text, draw, 'transformation', size);
+
+  function attached(d, from, to, text, opts = {}) {
+    const size = opts.size || 19;
+    const trimB = opts.trimB || Math.max(13, text.length * size * .24 + 3);
+    d.bond(from, to, { ...opts, trimB });
+    d.label(to, text, opts);
+  }
+
+  // 2-Methylbut-1-ene and its intermediates. Left terminal alkene carbon A
+  // and branched carbon B remain at the same screen locations.
+  function branched(d, options = {}) {
+    const { double = false, ethyl = true, cation = false, addedH = false, dx = 0, dy = 0 } = options;
+    const a = [145 + dx, 131 + dy], b = [204 + dx, 131 + dy];
+    d.bond(a, b, { order: double ? 2 : 1 });
+    d.bond(b, move(b, 34, -35));
+    d.bond(b, move(b, 38, 31));
+    if (ethyl) d.bond(move(b, 38, 31), move(b, 75, 17));
+    if (cation) d.label(move(b, 3, -16), '⁺', { color: violet, size: 23 });
+    if (addedH) attached(d, a, move(a, -34, 24), 'H', { color: teal });
+    return [a, b];
+  }
+
+  function water(d, p) {
+    d.label(p, 'O');
+    attached(d, p, move(p, -30, 26), 'H', { trimA: 9 });
+    attached(d, p, move(p, 30, 26), 'H', { trimA: 9 });
+    d.pair(move(p, -10, -11));
+    d.pair(move(p, 10, -11));
+  }
+
+  const lessons = {};
+
+  const alkeneParent = [[82, 120], [132, 88], [185, 116], [239, 85], [294, 115]];
+  function parentChain(d, { numbers = false, priorities = false } = {}) {
+    alkeneParent.slice(0, -1).forEach((p, i) =>
+      d.bond(p, alkeneParent[i + 1], { order: i === 1 ? 2 : 1, color: numbers ? ink : teal }));
+    d.bond(alkeneParent[3], [243, 31]);
+    if (numbers) alkeneParent.forEach((p, i) => d.label(move(p, 2, 21), i + 1, { color: teal, size: 16 }));
+    if (priorities) {
+      d.halo(alkeneParent[0], 10);
+      d.halo(alkeneParent[3], 10);
+      d.heading([210, 173], 'Higher-priority ends lie on opposite sides');
+    }
+  }
+  lessons['ch8-alkene-name'] = [
+    analysis('Find the five-carbon parent', 'Follow the highlighted five-carbon chain through C=C.', d => parentChain(d)),
+    analysis('Number toward the double bond', 'Start at the left. The double bond is between C2 and C3. The methyl branch is on C4.', d => parentChain(d, { numbers: true })),
+    analysis('Compare the two higher priorities', 'The higher-priority carbon groups are on opposite sides. Name the alkene (E)-4-methylpent-2-ene.', d => parentChain(d, { numbers: true, priorities: true }))
+  ];
+
+  const terminal = [[86, 124], [137, 124], [178, 151], [222, 124], [172, 83]];
+  const internal = [[77, 120], [124, 95], [176, 119], [222, 94], [124, 46]];
+  function substitution(d, points, groups) {
+    const doubleIndex = points === terminal ? 0 : 1;
+    points.slice(0, 3).forEach((p, i) => d.bond(p, points[i + 1], { order: i === doubleIndex ? 2 : 1 }));
+    d.bond(points[1], points[4]);
+    groups.forEach((i, j) => {
+      d.halo(points[i], 10);
+      d.label(move(points[i], 1, points[i][1] < 102 ? -17 : 20), j + 1, { color: teal, size: 15 });
+    });
+  }
+  lessons['ch8-alkene-stability'] = [
+    analysis('Count directly attached carbon groups', '2-Methylbut-1-ene has two carbon groups directly on the double bond.', d => substitution(d, terminal, [2, 4])),
+    analysis('Make the same count on the comparison alkene', '2-Methylbut-2-ene has three such groups. Both isomers hydrogenate to the same alkane.', d => substitution(d, internal, [0, 3, 4])),
+    analysis('Compare the drops to one product level', 'The more stable internal alkene starts lower and releases less heat to reach 2-methylbutane.', d => {
+      d.bond([78, 57], [194, 57], { color: violet });
+      d.bond([224, 96], [347, 96], { color: teal });
+      d.bond([78, 161], [347, 161]);
+      d.label([134, 39], 'terminal', { color: violet, size: 16 });
+      d.label([284, 78], 'internal', { color: teal, size: 16 });
+      d.label([211, 183], 'same alkane', { size: 16 });
+      d.arrow([141, 63], [140, 91], [140, 123], [141, 153], { color: violet });
+      d.arrow([277, 103], [277, 120], [277, 136], [277, 153]);
+    })
+  ];
+
+  function butene(d, state) {
+    const a = [115, 124], b = [176, 124], c = [215, 152], end = [256, 132];
+    d.bond(a, b, { order: state === 'alkene' ? 2 : 1 });
+    d.bond(b, c);
+    d.bond(c, end);
+    if (state !== 'alkene') attached(d, a, [72, 145], 'Br', { color: bromine });
+    if (state === 'radical') d.dot([177, 111], violet, 3);
+    return [a, b];
+  }
+  lessons['ch8-hx-roor'] = [
+    frame('Split the weak peroxide bond', 'When the O–O bond splits, each oxygen keeps one electron. One-headed arrows show individual electrons.', d => {
+      const first = [155, 100], second = [231, 100];
+      attached(d, first, [94, 100], 'R', { trimA: 12 });
+      attached(d, second, [292, 100], 'R', { trimA: 12 });
+      d.label(first, 'O'); d.label(second, 'O');
+      d.bond(first, second, { trimA: 12, trimB: 12 });
+      d.arrow([188, 98], [182, 63], [162, 63], [155, 86], {fishhook: true});
+      d.arrow([198, 101], [206, 132], [228, 133], [230, 115], {fishhook: true});
+      d.heading([195, 161], 'Activation gives two RO• radicals');
+    }),
+    frame('Make the Br radical', 'An alkoxy radical takes H from HBr. One H–Br electron helps form O–H. The other stays on Br.', d => {
+      const oxygen = [115, 105], h = [214, 105], br = [283, 105];
+      attached(d, oxygen, [58, 105], 'R', { trimA: 13 });
+      d.label(oxygen, 'O'); d.dot([129, 95], violet);
+      d.label(h, 'H'); d.label(br, 'Br', { color: bromine });
+      d.bond(h, br, { trimA: 10, trimB: 17 });
+      d.arrow([129, 95], [141, 65], [158, 72], [170, 94], { fishhook: true });
+      d.arrow([248, 107], [236, 138], [195, 132], [176, 101], { fishhook: true });
+      d.arrow([248, 103], [243, 79], [266, 76], [280, 91], { fishhook: true });
+    }),
+    frame('Br radical attaches to the end', 'One electron from Br and one from the π bond make C–Br at the terminal carbon. The other π electron remains on the internal carbon.', d => {
+      const [a, b] = butene(d, 'alkene');
+      d.label([86, 53], 'Br', { color: bromine });
+      d.dot([102, 43], violet);
+      d.arrow([104, 44], [128, 58], [122, 78], [102, 95], {fishhook: true});
+      d.arrow([142, 121], [135, 98], [115, 94], [105, 96], {fishhook: true});
+      d.arrow([152, 122], [168, 93], [187, 94], move(b, 3, -9), {fishhook: true});
+      d.heading([249, 61], 'One-headed arrows move one electron');
+    }),
+    frame('Transfer H and regenerate Br radical', 'The carbon radical takes H from a new HBr molecule. The unused electron remains with Br.', d => {
+      const [, b] = butene(d, 'radical');
+      const h = [191, 58], br = [250, 58];
+      d.label(h, 'H'); d.label(br, 'Br', { color: bromine });
+      d.bond(h, br, { trimA: 10, trimB: 16 });
+      d.arrow(move(b, 1, -13), [153, 98], [166, 81], [184, 83], {fishhook: true});
+      d.arrow([217, 58], [216, 78], [199, 87], [186, 83], {fishhook: true});
+      d.arrow([222, 58], [227, 36], [240, 36], [248, 45], {fishhook: true});
+    }),
+    outcome('Read the anti-Markovnikov product', 'The terminal carbon bears Br. The product is 1-bromobutane, and Br radical can start another propagation cycle.', d => {
+      butene(d, 'product');
+      d.label([307, 113], '+ Br•', { color: bromine });
+    })
+  ];
+
+  lessons['ch8-acid-hydrate'] = [
+    frame('Use the π bond to take H', 'The terminal end gains H. The electrons in the hydronium O–H bond stay with oxygen. The other carbon becomes a tertiary carbocation.', d => {
+      branched(d, { double: true });
+      d.label([153, 66], 'H'); d.label([209, 66], 'OH₂⁺');
+      d.bond([163, 66], [183, 66]);
+      d.arrow([173, 127], [135, 118], [131, 97], [148, 77]);
+      d.arrow([173, 65], [173, 39], [196, 38], [202, 54]);
+    }),
+    frame('Send a water lone pair to the charge', 'Neutral water attacks the positively charged carbon. Oxygen will have its two original H atoms plus a new C–O bond.', d => {
+      const [, b] = branched(d, { cation: true, addedH: true });
+      water(d, [235, 62]);
+      d.arrow([225, 51], [188, 52], [172, 94], move(b, -4, -4));
+    }),
+    frame('Deprotonate the attached water', 'A second water molecule takes one H. The attached O–H bond pair goes to O and leaves a neutral alcohol.', d => {
+      const [, b] = branched(d, { addedH: true });
+      const o = [204, 79], leftH = [161, 49], rightH = [249, 50], base = [99, 58];
+      d.bond(b, o, { trimB: 13 });
+      d.label(o, 'O⁺');
+      attached(d, o, leftH, 'H', { trimA: 11 });
+      attached(d, o, rightH, 'H', { trimA: 13 });
+      d.label(base, 'H₂O'); d.pair([111, 40]);
+      d.arrow([111, 40], [123, 19], [145, 20], [155, 42]);
+      d.arrow(mid(o, leftH), [183, 83], [186, 96], [199, 91]);
+    }),
+    outcome('Finish with the neutral alcohol', 'The product is 2-methylbutan-2-ol. The oxygen now has two bonds and no charge.', d => {
+      const [, b] = branched(d, { addedH: true });
+      attached(d, b, [205, 72], 'OH', { color: teal });
+    })
+  ];
+
+  // A fixed bridge geometry lets a learner compare its formation and opening
+  // without remapping the carbon skeleton between scenes.
+  function bridgeScaffold(d, type, state) {
+    const a = [137, 116], b = [211, 116], apex = [174, 63];
+    const first = [110, 154], next = [233, 153], end = [281, 153];
+    if (type === 'cyclopentene') {
+      d.bond(a, first); d.bond(first, [175, 181]); d.bond([175, 181], next); d.bond(next, b);
+    } else if (type === 'cycloheptene') {
+      const path = [a, [110, 147], [128, 185], [175, 199], [219, 184], [241, 148], b];
+      path.slice(0, -1).forEach((p, i) => d.bond(p, path[i + 1]));
+    } else if (type === 'exocyclic') {
+      d.ring([b, [241, 141], [239, 176], [206, 195], [171, 176], [177, 145]]);
+    } else {
+      d.bond(b, next);
+      d.bond(next, end);
+      if (type === 'methylbutene') d.bond(next, [222, 183]);
+    }
+    d.bond(a, b, { order: state === 'alkene' ? 2 : 1 });
+    return [a, b, apex];
+  }
+  function bridge(d, a, b, apex, symbol, color) {
+    d.bond(a, apex, { trimB: symbol === 'Br⁺' ? 15 : 25, color });
+    d.bond(b, apex, { trimB: symbol === 'Br⁺' ? 15 : 25, color });
+    d.label(apex, symbol, { color });
+  }
+  function formBridge(d, type, mercury = false) {
+    const [a, b, apex] = bridgeScaffold(d, type, 'alkene');
+    const end = [277, 63], color = mercury ? violet : bromine;
+    d.label(apex, mercury ? 'AcO–Hg' : 'Br', { color });
+    d.label(end, mercury ? 'OAc' : 'Br', { color });
+    d.bond(apex, end, { trimA: mercury ? 37 : 15, trimB: mercury ? 26 : 16 });
+    d.arrow(move(mid(a, b), 0, -3), [159, 93], [159, 86], [167, 75]);
+    d.arrow([232, 63], [235, 31], [258, 31], [269, 52]);
+    if (!mercury) {
+      d.pair([163, 50], color);
+      d.arrow([163, 49], [117, 40], [105, 80], move(a, -4, -5));
+    }
+  }
+  function attackBridge(d, type, nucleophile, mercury = false) {
+    const [a, b, apex] = bridgeScaffold(d, type, 'bridged');
+    const color = mercury ? violet : bromine, victim = b;
+    const attacker = [309, 87];
+    bridge(d, a, b, apex, mercury ? 'AcOHg⁺' : 'Br⁺', color);
+    d.label(attacker, nucleophile, { color: nucleophile === 'Br⁻' ? bromine : ink });
+    if (nucleophile === 'H₂O') {
+      d.label([359, 43], mercury ? 'OAc⁻' : 'Br⁻', { color, size: 16 });
+    }
+    d.pair(move(attacker, -18, 13), nucleophile === 'Br⁻' ? bromine : ink);
+    d.arrow(move(attacker, -18, 13), [278, 128], [242, 141], move(victim, 5, 4));
+    d.arrow(mid(apex, victim), [224, 67], [208, 42], move(apex, 9, -14));
+  }
+  function deprotonateOpenedBridge(d, type, hg = false) {
+    const [a, b] = bridgeScaffold(d, type, 'product');
+    const oxygen = [233, 64], proton = [277, 44], basePair = [324, 52];
+    attached(d, a, [88, 85], hg ? 'HgOAc' : 'Br', { color: hg ? violet : bromine, face: 'front' });
+    d.bond(b, oxygen, { face: 'back', trimB: 13 });
+    d.label(oxygen, 'O⁺');
+    attached(d, oxygen, [216, 30], 'H', { trimA: 11 });
+    attached(d, oxygen, proton, 'H', { trimA: 13 });
+    d.label([352, 53], 'H₂O'); d.pair(basePair);
+    d.arrow(basePair, [317, 24], [293, 22], [284, 35]);
+    d.arrow(mid(oxygen, proton), [258, 88], [241, 95], move(oxygen, 5, 12));
+  }
+  lessons['ch8-oxy-select'] = [
+    frame('Make a mercury bridge', 'The alkene π bond attacks mercury as acetate leaves. The new intermediate bridges the original alkene carbons.', d => formBridge(d, 'methylbutene', true)),
+    frame('Open the bridge with water', 'Water attacks the more substituted carbon from the opposite face. Move that C–Hg bond pair onto mercury.', d => attackBridge(d, 'methylbutene', 'H₂O', true)),
+    frame('Remove the extra H from oxygen', 'Water removes one proton. The O–H bond electrons stay on the attached oxygen. The HgOAc group is still attached.', d => deprotonateOpenedBridge(d, 'methylbutene', true)),
+    outcome('Replace the mercury group with H', 'NaBH₄ replaces HgOAc with H. The Markovnikov alcohol keeps the carbon skeleton. The final H/OH pair has no fixed syn/anti relationship.', d => {
+      const [a, b] = bridgeScaffold(d, 'methylbutene', 'product');
+      attached(d, a, [93, 94], 'H', { color: teal });
+      attached(d, b, [240, 79], 'OH', { color: teal });
+    })
+  ];
+  lessons['ch8-halogen-bridge'] = [
+    frame('Make the bromonium bridge', 'The π bond attacks Br₂. The Br–Br pair goes to departing Br⁻ while the first bromine bridges the two carbons.', d => formBridge(d, 'cyclopentene')),
+    frame('Attack from the unblocked face', 'Send a Br⁻ lone pair to a bridged carbon, then send the bond from that carbon back to the bridge Br. The resulting Br groups are trans.', d => attackBridge(d, 'cyclopentene', 'Br⁻')),
+    outcome('Show the pair of trans dibromides', 'One Br points toward you and the other points away. The opposite face gives the mirror-image product.', d => {
+      [[-88, true], [102, false]].forEach(([dx, front]) => {
+        const a = [137 + dx, 111], b = [197 + dx, 111];
+        d.ring([a, b, move(b, 14, 41), move(a, 30, 70), move(a, -14, 41)]);
+        attached(d, a, move(a, -35, -36), 'Br', { color: bromine, face: front ? 'front' : 'back' });
+        attached(d, b, move(b, 35, -36), 'Br', { color: bromine, face: front ? 'back' : 'front' });
+      });
+      d.label([215, 115], '+');
+    })
+  ];
+  lessons['ch8-products-mixed'] = [
+    frame('Spot the bromonium pathway', 'Start with Br₂. The π bond attacks Br₂ and the bromonium bridge forms while Br⁻ leaves.', d => formBridge(d, 'butene')),
+    frame('Use the water in the reagent list', 'Neutral water opens the bromonium bridge at the internal carbon. The new C–O bond forms opposite the retained C–Br bond.', d => attackBridge(d, 'butene', 'H₂O')),
+    frame('Restore neutral oxygen', 'Water takes one H from the attached oxonium group. The O–H pair moves back to the attached oxygen.', d => deprotonateOpenedBridge(d, 'butene')),
+    outcome('Read the bromohydrin connectivity', 'OH is on the internal carbon and Br is on the terminal carbon. Either face of the original alkene can react.', d => {
+      const [a, b] = bridgeScaffold(d, 'butene', 'product');
+      attached(d, a, [91, 83], 'Br', { color: bromine });
+      attached(d, b, [253, 84], 'OH', { color: teal });
+    })
+  ];
+
+  function boraneApproach(d, a, b, y = 55) {
+    const B = [a[0], y], h = [b[0], y];
+    d.label(B, 'BH₂'); d.label(h, 'H');
+    d.bond(B, h, { trimA: 23, trimB: 12 });
+    d.arrow(move(mid(a, b), 0, -3), [a[0] + 21, y + 48], [a[0] - 5, y + 37], move(B, 0, 13));
+    d.arrow(mid(B, h), [b[0] + 25, y + 25], [b[0] + 30, b[1] - 19], move(b, 5, -4));
+  }
+  lessons['ch8-hydroboration-where'] = [
+    frame('Form C–B and C–H together', 'The alkene π pair forms the C–B bond at the terminal carbon. The B–H bond supplies H to the other carbon in the same step.', d => {
+      const [a, b] = branched(d, { double: true });
+      boraneApproach(d, a, b);
+    }),
+    outcome('Track the boron and the added H', 'Both bonds form on the same face. This drawing tracks the first addition to BH₃. The terminal carbon has two H atoms, so it is achiral.', d => {
+      const [a, b] = branched(d);
+      attached(d, a, [109, 88], 'BH₂', { color: teal, face: 'front' });
+      attached(d, b, [209, 63], 'H', { color: teal, face: 'front' });
+    }),
+    outcome('Replace the C–B bond with C–O', 'Oxidation ultimately puts OH where boron was. H stays on the more substituted carbon.', d => {
+      const [a, b] = branched(d);
+      attached(d, a, [109, 88], 'OH', { color: teal, face: 'front' });
+      attached(d, b, [209, 63], 'H', { color: teal, face: 'front' });
+    })
+  ];
+  function cyclohexane(d, { double = false, methyl = false, dx = 0, dy = 0 } = {}) {
+    const points = [[144, 103], [214, 103], [250, 155], [215, 205], [144, 205], [108, 155]]
+      .map(p => move(p, dx, dy));
+    d.ring(points, double ? 0 : null);
+    if (methyl) d.bond(points[0], move(points[0], -35, -34));
+    return points;
+  }
+  lessons['ch8-hydroboration-stereo'] = [
+    frame('Deliver H and boron from one face', 'B approaches the less substituted ring carbon. The electrons in B–H deliver H to the carbon already bearing methyl.', d => {
+      const [b, a] = cyclohexane(d, { double: true, methyl: true });
+      boraneApproach(d, a, b, 41);
+    }, 'mechanism', [420, 226]),
+    outcome('Mark the two added groups', 'One possible face is shown. H and BH₂ are both wedges. The original methyl at the H-bearing carbon points to the other face.', d => {
+      const [b, a] = cyclohexane(d);
+      attached(d, b, [160, 48], 'H', { color: teal, face: 'front' });
+      attached(d, a, [247, 57], 'BH₂', { color: teal, face: 'front' });
+      attached(d, b, [92, 63], 'CH₃', { face: 'back' });
+    }, [420, 226]),
+    outcome('Keep the face when boron becomes OH', 'The C–O bond forms on the face where C–B was. New H and OH are cis. The original methyl and OH are trans. Reversing the face gives the enantiomer.', d => {
+      const [b, a] = cyclohexane(d);
+      attached(d, b, [161, 47], 'H', { color: teal, face: 'front' });
+      attached(d, a, [246, 57], 'OH', { color: teal, face: 'front' });
+      attached(d, b, [91, 63], 'CH₃', { face: 'back' });
+      d.heading([324, 124], 'H and OH: cis');
+      d.heading([324, 148], 'CH₃ and OH: trans');
+    }, [420, 226])
+  ];
+  lessons['ch8-hydrogenation-surface'] = [
+    outcome('Bring the alkene to the metal surface', 'This schematic shows the reacting face of the alkene near Pd. The surface also holds H atoms after H₂ adsorbs.', d => {
+      const [a, b] = cyclohexane(d, { double: true, methyl: true, dy: 17 });
+      d.bond([54, 43], [359, 43], { color: guide });
+      d.label([60, 28], 'Pd', { size: 15 });
+      d.label(move(a, 2, -69), 'H', { color: teal });
+      d.label(move(b, 2, -69), 'H', { color: teal });
+      d.halo(a, 12); d.halo(b, 12);
+    }, [420, 237]),
+    outcome('Add both H atoms on that face', 'Both former alkene carbons become saturated. The two H atoms supplied by the surface add syn.', d => {
+      const [a, b] = cyclohexane(d);
+      attached(d, a, [153, 49], 'H', { color: teal, face: 'front' });
+      attached(d, b, [234, 52], 'H', { color: teal, face: 'front' });
+      attached(d, a, [91, 62], 'CH₃', { face: 'back' });
+    }, [420, 226]),
+    analysis('Read the product without face markings', 'The methyl-bearing carbon has identical ring paths in methylcyclohexane. This product needs neither a wedge nor a dash.', d => {
+      const [a] = cyclohexane(d, { methyl: true });
+      d.halo(a, 13);
+      d.heading([330, 107], 'Ring paths match');
+    }, [420, 226])
+  ];
+  lessons['ch8-syn-diol'] = [
+    frame('Deliver two O atoms from one face', 'The π pair moves toward Os while two Os=O pairs form the C–O bonds. All three curved arrows belong to the same step.', d => {
+      const [a, b] = cyclohexane(d, { double: true, dy: 15 });
+      const osmium = [179, 30], left = [136, 67], right = [221, 67];
+      d.label(osmium, 'Os', { color: violet });
+      attached(d, osmium, [108, 24], 'O', { trimA: 16, order: 2 });
+      attached(d, osmium, [250, 24], 'O', { trimA: 16, order: 2 });
+      attached(d, osmium, left, 'O', { trimA: 16, order: 2 });
+      attached(d, osmium, right, 'O', { trimA: 16, order: 2 });
+      d.arrow(move(mid(a, b), 0, -3), [187, 95], [186, 70], [180, 44]);
+      d.arrow(mid(osmium, left), [122, 54], [121, 83], [141, 110]);
+      d.arrow(mid(osmium, right), [237, 53], [242, 86], [217, 109]);
+    }, 'mechanism', [420, 235]),
+    outcome('See the cyclic intermediate', 'Two oxygen atoms connect the former alkene carbons to osmium in a cyclic osmate ester.', d => {
+      const [a, b] = cyclohexane(d, { dy: 12 });
+      const o1 = [144, 66], o2 = [215, 66], osmium = [179, 31];
+      attached(d, a, o1, 'O', { color: teal, face: 'front' });
+      attached(d, b, o2, 'O', { color: teal, face: 'front' });
+      d.bond(o1, osmium, { trimA: 12, trimB: 16 });
+      d.bond(o2, osmium, { trimA: 12, trimB: 16 });
+      d.label(osmium, 'Os');
+      attached(d, osmium, [116, 26], 'O', { trimA: 15, order: 2 });
+      attached(d, osmium, [244, 26], 'O', { trimA: 15, order: 2 });
+    }, [420, 232]),
+    outcome('Release the cis diol', 'Workup removes the osmium connection. Both C–O bonds stay on the same face. This symmetric cis-1,2-diol is meso.', d => {
+      const [a, b] = cyclohexane(d);
+      attached(d, a, [124, 49], 'OH', { color: teal, face: 'front' });
+      attached(d, b, [234, 49], 'OH', { color: teal, face: 'front' });
+      d.heading([326, 122], 'Both OH: cis');
+    }, [420, 226])
+  ];
+
+  function protonate(d, oxygen, acidH, waterO) {
+    d.pair(move(oxygen, -7, -13));
+    d.label(acidH, 'H');
+    d.label(waterO, 'OH₂⁺');
+    d.bond(acidH, waterO, { trimA: 10, trimB: 26 });
+    d.arrow(move(oxygen, -7, -13), [oxygen[0] - 32, oxygen[1] - 48],
+      [acidH[0] - 23, acidH[1] - 21], move(acidH, -7, -8));
+    const m = mid(acidH, waterO);
+    d.arrow(m, move(m, 0, 31), move(waterO, -3, 31), move(waterO, 1, 13));
+  }
+  function oxirane(d, a, b, o, { protonated = false } = {}) {
+    d.bond(a, o, { trimB: protonated ? 17 : 13 });
+    d.bond(b, o, { trimB: protonated ? 17 : 13 });
+    d.label(o, protonated ? 'OH⁺' : 'O', { color: teal });
+  }
+  function cisButene(d, { epoxide = false, colored = false } = {}) {
+    const a = [124, 130], b = [209, 130];
+    d.bond(a, b, { order: epoxide ? 1 : 2 });
+    if (epoxide) {
+      oxirane(d, a, b, [167, 79]);
+      attached(d, a, [97, 165], 'CH₃', { color: colored ? violet : ink, face: 'front' });
+      attached(d, b, [236, 165], 'CH₃', { color: colored ? violet : ink, face: 'front' });
+    } else {
+      d.bond(a, move(a, -40, 31));
+      d.bond(b, move(b, 40, 31));
+    }
+    return [a, b];
+  }
+  lessons['ch8-epoxide-formation'] = [
+    frame('Move four electron pairs together', 'The π bond bonds to the outer O. Its O–H pair closes the second C–O bond as the O–O and C=O pairs shift. The four arrows form one concerted step.', d => {
+      const [a, b] = cisButene(d);
+      const outerO = [125, 62], innerO = [200, 30], acylC = [270, 52], carbonylO = [258, 12], h = [194, 87];
+      d.label(outerO, 'O', { color: teal });
+      d.label(innerO, 'O');
+      d.label(carbonylO, 'O');
+      d.label(h, 'H');
+      d.bond(outerO, innerO, { trimA: 13, trimB: 13 });
+      d.bond(outerO, h, { trimA: 13, trimB: 12 });
+      d.bond(innerO, acylC, { trimA: 13 });
+      d.bond(acylC, carbonylO, { order: 2, trimB: 13 });
+      attached(d, acylC, [319, 80], 'Ar');
+      d.arrow(move(mid(a, b), 0, -3), [149, 109], [134, 99], [130, 75]);
+      d.arrow(mid(outerO, h), [150, 101], [181, 116], move(b, -4, -4));
+      d.arrow(mid(outerO, innerO), [169, 63], [200, 65], [233, 43]);
+      d.arrow(mid(acylC, carbonylO), [298, 38], [277, 109], [205, 88]);
+    }),
+    outcome('Bridge the same two carbons with O', 'The outer peracid oxygen becomes the epoxide oxygen. The methyl groups stay cis.', d => cisButene(d, { epoxide: true })),
+    analysis('Check the internal mirror plane', 'Two identical methyl groups on the same face give the meso epoxide for this symmetric alkene.', d => {
+      cisButene(d, { epoxide: true, colored: true });
+      d.bond([167, 100], [167, 177], { color: violet, dashed: true });
+      d.heading([306, 128], 'Mirror plane');
+    })
+  ];
+  function halohydrinBases(d, stage, chloride = false) {
+    const a = [130, 121], b = [205, 121], o = [202, 62], br = [68, 122];
+    d.bond(a, b);
+    if (chloride) d.bond([239, 155], [283, 137]);
+    else d.bond(b, [241, 89]);
+    d.bond(b, [239, 155]);
+    const halogen = chloride ? 'Cl' : 'Br';
+    const halideColor = chloride ? teal : bromine;
+    if (stage === 'product') {
+      oxirane(d, a, b, [168, 67]);
+      d.label([319, 108], halogen + '⁻', { color: halideColor });
+      return;
+    }
+    d.bond(b, o, { trimB: stage === 'alkoxide' ? 16 : 13 });
+    attached(d, a, br, halogen, { color: halideColor });
+    d.label(o, stage === 'alkoxide' ? 'O⁻' : 'O', { color: teal });
+    if (stage === 'alkoxide') {
+      d.pair([184, 51], teal);
+      d.arrow([184, 51], [147, 55], [132, 80], [130, 115]);
+      d.arrow(mid(br, a), [97, 142], [80, 142], [76, 133]);
+    } else {
+      const h = [249, 48];
+      attached(d, o, h, 'H', { trimA: 13 });
+      d.label([307, 56], 'H⁻');
+      d.pair([288, 53], teal);
+      d.arrow([288, 53], [279, 34], [270, 31], [256, 40]);
+      d.arrow(mid(o, h), [220, 79], [209, 82], [206, 73]);
+    }
+  }
+  lessons['ch8-epoxide-halo'] = [
+    frame('Make the alkoxide', 'Hydride takes the OH proton. The bond pair stays on O, making alkoxide and releasing H₂.', d => halohydrinBases(d, 'neutral')),
+    frame('Close the ring in one SN2 step', 'The alkoxide lone pair attacks the CH₂ bonded to Br. At the same time the C–Br bond pair leaves with Br.', d => halohydrinBases(d, 'alkoxide')),
+    outcome('Read the three-membered ring', 'The two carbon atoms stay connected and are now both bonded to O. Bromide is separate.', d => halohydrinBases(d, 'product'))
+  ];
+
+  const cycloPentA = [137, 116], cycloPentB = [211, 116], epoxideO = [174, 62];
+  function ringEpoxide(d, stage) {
+    bridgeScaffold(d, 'cyclopentene', stage === 'alkene' ? 'alkene' : 'open');
+    if (stage === 'epoxide' || stage === 'protonated') {
+      oxirane(d, cycloPentA, cycloPentB, epoxideO, { protonated: stage === 'protonated' });
+    }
+  }
+  function ringOpening(d, product) {
+    ringEpoxide(d, product ? 'open' : 'protonated');
+    if (product) {
+      attached(d, cycloPentA, [104, 69], 'OH', { face: 'front', color: teal });
+      attached(d, cycloPentB, [255, 69], product === 'oxonium' ? 'OH₂⁺' : 'OH', {
+        face: 'back', color: teal
+      });
+      return;
+    }
+    d.label([305, 82], 'H₂O');
+    d.pair([286, 96]);
+    d.arrow([286, 96], [272, 129], [231, 142], [215, 121]);
+    d.arrow(mid(cycloPentB, epoxideO), [221, 55], [204, 37], [182, 52]);
+  }
+  lessons['ch8-anti-diol'] = [
+    outcome('Make the epoxide first', 'The peracid delivers O across C=C. Both C–O bonds join the same face before acid opens the ring.', d => {
+      ringEpoxide(d, 'epoxide');
+      d.heading([307, 83], 'Epoxide');
+    }),
+    frame('Activate the epoxide with acid', 'The epoxide O takes a proton from H₃O⁺. The hydronium bond pair returns to its O.', d => {
+      ringEpoxide(d, 'epoxide');
+      protonate(d, epoxideO, [226, 36], [298, 34]);
+    }),
+    frame('Open from the opposite face', 'A lone pair on water attacks one ring carbon from behind. The bond between that carbon and the epoxide O breaks toward O.', d => ringOpening(d)),
+    frame('Remove a proton from the added water', 'A second water takes H from the attached O. Send the bond pair back to the attached O.', d => {
+      ringEpoxide(d, 'open');
+      const o = [235, 67], h = [279, 46];
+      attached(d, cycloPentA, [104, 69], 'OH', { face: 'front', color: teal });
+      d.bond(cycloPentB, o, { face: 'back', trimB: 13, color: teal });
+      d.label(o, 'O⁺');
+      attached(d, o, [218, 29], 'H', { trimA: 11 });
+      attached(d, o, h, 'H', { trimA: 13 });
+      d.label([344, 55], 'H₂O'); d.pair([318, 53]);
+      d.arrow([318, 53], [314, 23], [293, 21], [284, 38]);
+      d.arrow(mid(o, h), [259, 86], [242, 92], [239, 80]);
+    }),
+    outcome('Read the trans diol', 'The two OH groups occupy opposite faces. Attack at the equivalent other carbon gives the mirror-image diol.', d => ringOpening(d, 'diol'))
+  ];
+
+  function methylEpoxide(d, stage) {
+    const a = [134, 118], b = [208, 118], o = [170, 62];
+    d.bond(a, b);
+    d.bond(b, [248, 141]);
+    d.bond(b, [251, 95]);
+    if (stage === 'neutral' || stage === 'protonated') oxirane(d, a, b, o, { protonated: stage === 'protonated' });
+    else attached(d, a, [91, 84], 'OH', { color: teal });
+    return [a, b, o];
+  }
+  lessons['ch8-epoxide-methanol'] = [
+    frame('Activate the epoxide oxygen', 'A lone pair on epoxide O takes H. The acid bond pair stays with its oxygen.', d => {
+      const [, , o] = methylEpoxide(d, 'neutral');
+      protonate(d, o, [226, 36], [298, 34]);
+    }),
+    frame('Attack the substituted carbon', 'MeOH uses a lone pair to attack the carbon with the two methyl groups. The adjacent C–O bond breaks toward the old epoxide O.', d => {
+      const [, b, o] = methylEpoxide(d, 'protonated');
+      d.label([311, 104], 'MeOH');
+      d.pair([283, 106]);
+      d.arrow([283, 106], [261, 132], [222, 145], move(b, 4, 7));
+      d.arrow(mid(b, o), [223, 62], [206, 37], move(o, 8, -11));
+    }),
+    frame('Take H off the attached methanol', 'The original epoxide O is already OH. Another MeOH takes the extra H from the newly attached oxygen.', d => {
+      const [, b] = methylEpoxide(d, 'open');
+      const o = [210, 69], h = [185, 29];
+      d.bond(b, o, { trimB: 13 });
+      d.label(o, 'O⁺');
+      attached(d, o, [241, 45], 'CH₃', { trimA: 12 });
+      attached(d, o, h, 'H', { trimA: 12 });
+      d.label([111, 36], 'MeOH'); d.pair([141, 36]);
+      d.arrow([141, 36], [154, 13], [171, 9], [180, 20]);
+      d.arrow(mid(o, h), [173, 77], [188, 93], [204, 81]);
+    }),
+    outcome('Track the two distinct O atoms', 'The former epoxide O gives OH on the CH₂ end. Methanol gives OCH₃ on the carbon with two methyls.', d => {
+      const [, b] = methylEpoxide(d, 'open');
+      attached(d, b, [198, 64], 'OCH₃', { color: violet });
+    })
+  ];
+
+  function cleavageStart(d, options = {}) {
+    const { leftEthyl = false, rightEthyl = false, cut = false, highlight,
+      permanganate = false, diol = false } = options;
+    const a = [159, 107], b = [241, 107], left = [112, 72], right = [277, 67];
+    d.bond(a, b, { order: diol ? 1 : 2 });
+    if (diol) {
+      attached(d, a, [110, 70], 'OH', { color: teal });
+      attached(d, a, [126, 158], 'H');
+      attached(d, a, [137, 46], 'H');
+      attached(d, b, [279, 63], 'OH', { color: teal });
+      d.bond(b, [285, 116]);
+      d.bond(b, [266, 156]);
+    } else {
+      d.bond(a, left);
+      if (leftEthyl) d.bond(left, [72, 93]);
+      attached(d, a, [117, 152], 'H');
+      d.bond(b, right);
+      if (rightEthyl) d.bond(right, [329, 87]);
+      if (permanganate) attached(d, b, [281, 150], 'H');
+      else {
+        d.bond(b, [276, 153]);
+      }
+    }
+    if (cut) d.cut(a, b);
+    if (highlight === 'A' || highlight === 'both') d.halo(a, 13);
+    if (highlight === 'B' || highlight === 'both') d.halo(b, 13);
+    d.label(move(a, 2, 32), 'A', { color: teal, size: 16 });
+    d.label(move(b, -4, 32), 'B', { color: teal, size: 16 });
+  }
+  function carbonyl(d, middle, opts = {}) {
+    const { acid = false, formaldehyde = false, ketone = false, ethyl = false, marked = false, letter } = opts;
+    const y = middle[1];
+    const o = move(middle, 0, -56);
+    const left = move(middle, -37, 29), right = move(middle, 38, 28);
+    d.bond(middle, o, { order: 2, trimB: 14, color: marked ? teal : ink });
+    d.label(o, 'O', { color: marked ? teal : ink });
+    if (formaldehyde) {
+      attached(d, middle, left, 'H');
+      attached(d, middle, right, 'H');
+    } else {
+      d.bond(middle, left);
+      if (ethyl) {
+        if (ketone) d.bond(right, move(right, 29, -21));
+        else d.bond(left, move(left, -29, -22));
+      }
+      if (ketone) d.bond(middle, right);
+      else attached(d, middle, right, acid ? 'OH' : 'H', { color: acid && marked ? teal : ink });
+    }
+    if (letter) d.label([middle[0], y + 43], letter, { color: teal, size: 16 });
+  }
+  function twoFragments(d, options = {}) {
+    const { acid = false, leftEthyl = false, rightEthyl = false, bothAcid = false,
+      formaldehyde = false, mark = 'both', leftOnly = false } = options;
+    const left = [leftOnly ? 210 : 111, 105], right = [302, 105];
+    carbonyl(d, left, { acid, ethyl: leftEthyl, formaldehyde, letter: 'A',
+      marked: mark === 'both' || mark === 'A' });
+    if (!leftOnly) {
+      carbonyl(d, right, { acid: bothAcid, ethyl: rightEthyl, ketone: !bothAcid,
+        letter: 'B', marked: mark === 'both' || mark === 'B' });
+      d.label([209, 99], '+');
+    }
+  }
+
+  lessons['ch8-o3-wiley-813'] = [
+    analysis('Find the two carbons that become carbonyls', 'Cut at C=C. Carbon A keeps its methyl and its H. Carbon B keeps its methyl and its ethyl.', d =>
+      cleavageStart(d, { cut: true, rightEthyl: true, highlight: 'both' })),
+    outcome('Keep the H to make the aldehyde', 'Carbon A now has C=O plus its original methyl and H. This two-carbon fragment is ethanal.', d => twoFragments(d, { rightEthyl: true, leftOnly: true })),
+    outcome('Account for all six carbons', 'Carbon B gives butan-2-one. Ethanal has two carbons, and butan-2-one has four. Neither original group moves.', d => twoFragments(d, { rightEthyl: true }))
+  ];
+  lessons['ch8-o3-reductive'] = [
+    analysis('Find the bond that will be cut', 'Under reductive ozonolysis, the two carbons in C=C each become a C=O carbon. Keep their other attachments.', d =>
+      cleavageStart(d, { cut: true, highlight: 'both' })),
+    outcome('Follow carbon A and its original H', 'The new C=O carbon still has H. That fragment is ethanal, an aldehyde.', d =>
+      twoFragments(d, { leftOnly: true })),
+    outcome('Follow carbon B and its two original methyl groups', 'This carbonyl carbon has two carbon substituents, so it is acetone, a ketone. Together the products account for all five carbons.', d =>
+      twoFragments(d))
+  ];
+  lessons['ch8-o3-oxidative'] = [
+    analysis('Read the starting groups', 'Mark the two alkene carbons. Carbon A carries H and CH₃. Carbon B carries two methyl groups.', d => cleavageStart(d, { cut: true, highlight: 'A' })),
+    outcome('The H-bearing side gives acid with this workup', 'Under the oxidative workup, carbon A ends as acetic acid rather than stopping at ethanal.', d =>
+      twoFragments(d, { acid: true, leftOnly: true, mark: 'A' })),
+    outcome('The side without H still gives a ketone', 'Carbon B keeps both original methyls and gives acetone. Only the aldehyde-type fragment becomes an acid here.', d =>
+      twoFragments(d, { acid: true, mark: 'B' }))
+  ];
+  lessons['ch8-mno4-conditions'] = [
+    analysis('Read the temperature and mark the alkene ends', 'Warm basic permanganate followed by acid workup cleaves the alkene. Each double-bond carbon here already bears H.', d =>
+      cleavageStart(d, { permanganate: true, cut: true, highlight: 'both' })),
+    outcome('Draw both fragments as acids', 'Acid workup gives an OH at each new carboxyl carbon. Both original methyls stay attached.', d =>
+      twoFragments(d, { acid: true, bothAcid: true })),
+    analysis('Group the identical products', 'One starting molecule gives two molecules of acetic acid. Count both fragments, even though they have the same structure.', d => {
+      carbonyl(d, [211, 105], { acid: true, marked: true });
+      d.label([125, 99], '2 ×', { size: 23, color: violet });
+    })
+  ];
+  lessons['ch8-diol-periodate'] = [
+    analysis('Find the OH-bearing neighbors', 'Periodate cleaves between adjacent OH-bearing carbons. Mark the bond between them.', d =>
+      cleavageStart(d, { diol: true, highlight: 'both' })),
+    analysis('Mark the exact bond to cleave', 'Break the C–C bond between the two OH-bearing carbons. Each OH-bearing carbon becomes C=O.', d =>
+      cleavageStart(d, { diol: true, cut: true })),
+    outcome('Keep both original groups on each end', 'Carbon A keeps two H atoms and gives formaldehyde. Carbon B keeps two methyls and gives acetone.', d =>
+      twoFragments(d, { formaldehyde: true }))
+  ];
+
+  lessons['ch8-cyclopropanation'] = [
+    analysis('Find the two original alkene carbons', 'CH₂I₂ and Zn(Cu) supply one new carbon. The highlighted pair is the original C=C.', d => {
+      const [a, b] = branched(d, { double: true, ethyl: false });
+      d.halo(a, 12); d.halo(b, 12);
+    }),
+    outcome('Deliver one CH₂ across the double bond', 'Both new C–C bonds form in the same event. The dotted lines mark the two bonds being formed to the incoming CH₂.', d => {
+      const [a, b] = branched(d, { double: true, ethyl: false });
+      const c = [175, 63];
+      d.label(c, 'CH₂', { color: teal });
+      d.bond(a, c, { dashed: true, trimB: 24, color: teal });
+      d.bond(b, c, { dashed: true, trimB: 24, color: teal });
+    }),
+    outcome('Keep one bond between the original pair', 'The old alkene carbons still bond to each other. The new CH₂ completes the three-membered ring.', d => {
+      const [a, b] = branched(d, { ethyl: false });
+      const c = [172, 79];
+      d.bond(a, c, { color: teal });
+      d.bond(b, c, { color: teal });
+      d.halo(c, 12);
+    })
+  ];
+
+  function retainedSkeleton(d, stage) {
+    const a = [94, 126], b = [151, 126], c = [199, 97], end = [243, 123];
+    d.bond(a, b, { order: stage === 'start' ? 2 : 1 });
+    d.bond(b, c);
+    d.bond(c, end);
+    d.bond(c, move(c, 39, -29));
+    d.bond(c, move(c, -3, -47));
+    if (stage === 'start') d.halo(a, 12);
+    else {
+      attached(d, a, [43, 125], 'OH', { color: teal });
+      if (stage === 'target') d.halo(a, 12);
+    }
+    return a;
+  }
+  lessons['ch8-synthesis-target'] = [
+    analysis('Start with the product and mark OH', 'OH is on a terminal carbon. The starting C=C must contain that carbon and the one next to it.', d =>
+      retainedSkeleton(d, 'target')),
+    analysis('Mark the carbon that is meant to get OH', 'The highlighted terminal alkene carbon is the less substituted end. Choose the hydration route that puts OH there.', d =>
+      retainedSkeleton(d, 'start')),
+    outcome('Choose hydroboration followed by oxidation', 'BH₃, THF, followed by H₂O₂ and OH⁻ puts OH on the marked end and keeps the whole skeleton.', d => {
+      retainedSkeleton(d, 'product');
+      d.heading([285, 165], '1. BH₃, THF');
+      d.heading([285, 188], '2. H₂O₂, OH⁻');
+    })
+  ];
+  lessons['ch8-synthesis-rejoin'] = [
+    analysis('Mark the two carbonyl carbons', 'Start with propanal and acetone. The two carbons directly double-bonded to O are the ones you will reconnect.', d => {
+      twoFragments(d, { leftEthyl: true });
+      d.halo([111, 105], 13);
+      d.halo([302, 105], 13);
+    }),
+    analysis('Reconnect A and B as C=C', 'Remove each carbonyl O and join those two carbons with a double bond. Keep the H, ethyl, and both methyl groups where they started.', d =>
+      cleavageStart(d, { leftEthyl: true, highlight: 'both' })),
+    analysis('Check the name and carbon count', 'The six-carbon structure is 2-methylpent-2-ene. Its two identical methyl groups at one end prevent E/Z.', d => {
+      const a = [189, 115], b = [249, 115], main = [[91, 111], [141, 82], a, b, [300, 86]];
+      main.slice(0, -1).forEach((p, i) => d.bond(p, main[i + 1], { order: i === 2 ? 2 : 1, color: teal }));
+      d.bond(b, [284, 151], { color: violet });
+      d.halo(main[4], 11, violet);
+      d.halo([284, 151], 11, violet);
+      d.heading([202, 184], 'Both circled groups are methyl');
+    })
+  ];
+
+
+  // The two whole problems use their own carbon map. A and B start in
+  // the alkene; C is the adjacent carbon whose bond supplies the shift.
+  const shiftA = [114, 117], shiftB = [173, 117], shiftC = [234, 117];
+  const mobileGroup = [234, 60], newPosition = [163, 65];
+  function shiftSkeleton(d, { acid = false, stage = 'alkene', addH = false } = {}) {
+    d.bond(shiftA, shiftB, { order: stage === 'alkene' ? 2 : 1 });
+    d.bond(shiftB, shiftC);
+    const distal = [275, 123];
+    d.bond(shiftC, distal);
+    d.bond(shiftC, [246, 163]);
+    if (acid) d.bond(distal, [304, 149]);
+    if (stage === 'alkene' || stage === 'first') {
+      if (!acid) d.bond(shiftC, mobileGroup, { color: stage === 'first' ? teal : ink });
+      else if (stage === 'first') attached(d, shiftC, mobileGroup, 'H', { color: teal });
+    } else {
+      if (acid) attached(d, shiftB, newPosition, 'H', { color: teal });
+      else d.bond(shiftB, newPosition, { color: teal });
+    }
+    if (addH) attached(d, shiftA, [78, 150], 'H');
+    d.label(move(shiftA, 0, 23), 'A', { color: teal, size: 15 });
+    d.label(move(shiftB, 0, 23), 'B', { color: teal, size: 15 });
+    d.label(move(shiftC, -17, 24), 'C', { color: teal, size: 15 });
+    if (stage === 'first') d.label(move(shiftB, 3, -18), '⁺', { color: violet, size: 22 });
+    if (stage === 'second') d.label(move(shiftC, -1, -15), '⁺', { color: violet, size: 22 });
+  }
+  function shiftProtonation(d, acid) {
+    shiftSkeleton(d, { acid });
+    const h = [122, 60], x = [180, 60];
+    d.label(h, 'H'); d.label(x, acid ? 'OH₂⁺' : 'Br', { color: acid ? ink : bromine });
+    d.bond(h, x, { trimA: 11, trimB: acid ? 26 : 16 });
+    d.arrow([140, 113], [117, 102], [105, 84], [116, 70]);
+    d.arrow([148, 59], [149, 35], [163, 35], [174, 48]);
+  }
+  function migratingPair(d, acid) {
+    shiftSkeleton(d, { acid, stage: 'first', addH: true });
+    d.arrow(mid(shiftC, mobileGroup), [205, 60], [170, 76], [171, 108]);
+  }
+  lessons['private-ch8-full-hx-shift'] = [
+    frame('Protonate the alkene', 'The alkene π bond takes H at A. The H–Br electrons go to Br, giving a secondary carbocation at B.', d =>
+      shiftProtonation(d, false)),
+    frame('Move the highlighted methyl bond', 'C has no H to shift. Move its C–methyl bond pair to B. B gains that methyl, and C becomes the tertiary carbocation.', d =>
+      migratingPair(d, false)),
+    frame('Attach Br to the new positive site', 'A bromide lone pair attacks C. Check that the methyl group now attaches to B.', d => {
+      shiftSkeleton(d, { stage: 'second', addH: true });
+      d.label([314, 63], 'Br⁻', { color: bromine }); d.pair([294, 60], bromine);
+      d.arrow([294, 60], [263, 50], [252, 80], [237, 111]);
+    }),
+    outcome('Check the rearranged product', 'Br is on C. The neutral product is 2-bromo-2,3-dimethylbutane.', d => {
+      shiftSkeleton(d, { stage: 'product', addH: true });
+      attached(d, shiftC, [227, 61], 'Br', { color: bromine });
+    })
+  ];
+  lessons['private-ch8-full-acid-shift'] = [
+    frame('Protonate A and leave B positive', 'The π pair takes H from hydronium. The acid O–H bond pair stays with O, and B becomes a secondary carbocation.', d =>
+      shiftProtonation(d, true)),
+    frame('Move the C–H bond pair', 'The hydrogen and both bonding electrons move to B. The positive charge moves to C, now a tertiary carbocation.', d =>
+      migratingPair(d, true)),
+    frame('Use a water lone pair', 'Send the water lone pair to C. The new O–C bond gives oxygen three bonds and a +1 charge.', d => {
+      shiftSkeleton(d, { acid: true, stage: 'second', addH: true });
+      water(d, [313, 46]);
+      d.arrow([303, 35], [272, 24], [259, 66], [237, 111]);
+    }),
+    frame('Remove the extra proton', 'A second water molecule takes H. The breaking O–H bond pair stays on the attached O.', d => {
+      shiftSkeleton(d, { acid: true, stage: 'product', addH: true });
+      const o = [242, 65], h = [290, 50];
+      d.bond(shiftC, o, { trimB: 13 });
+      d.label(o, 'O⁺');
+      attached(d, o, h, 'H', { trimA: 13 });
+      attached(d, o, [223, 28], 'H', { trimA: 12 });
+      d.label([351, 57], 'H₂O');
+      d.pair([326, 52]);
+      d.arrow([326, 52], [319, 22], [300, 27], [296, 39]);
+      d.arrow(mid(o, h), [268, 83], [253, 87], [246, 79]);
+    }),
+    outcome('Check the neutral product', 'C bears OH, a methyl group, and two ethyl groups. The product is 3-methylpentan-3-ol.', d => {
+      shiftSkeleton(d, { acid: true, stage: 'product', addH: true });
+      attached(d, shiftC, [240, 63], 'OH', { color: teal });
+    })
+  ];
+
+
+  lessons['private-ch8-full-halohydrin'] = [
+    frame('Make a bridge to both alkene carbons', 'The starting double bond joins the ring carbon and the carbon outside the ring. The π pair attacks Br₂. One Br bridges both carbons, and the other leaves as Br⁻.', d =>
+      formBridge(d, 'exocyclic')),
+    frame('Use water to open the bridge at the ring carbon', 'The ring carbon is more substituted. Water attacks it from the side opposite the bridge. The C–Br pair goes to the Br that remains bonded to the outside carbon.', d =>
+      attackBridge(d, 'exocyclic', 'H₂O')),
+    frame('Remove a proton from the attached water', 'A second water takes H. The attached O–H pair goes back to the attached O.', d =>
+      deprotonateOpenedBridge(d, 'exocyclic')),
+    outcome('Check the two original carbons', 'The ring carbon bears OH. The original carbon outside the ring is now CH₂Br. The ring carbon has two identical ring paths.', d => {
+      const [a, b] = bridgeScaffold(d, 'exocyclic', 'product');
+      attached(d, a, [92, 90], 'Br', { color: bromine });
+      attached(d, b, [233, 62], 'OH', { color: teal });
+    })
+  ];
+  lessons['private-ch8-full-bromonium'] = [
+    frame('Make the bridged ion across the seven-membered ring', 'The alkene π pair attacks Br₂. One Br bonds to both original alkene carbons. The other Br leaves with the Br–Br pair.', d =>
+      formBridge(d, 'cycloheptene')),
+    frame('Show the backside opening', 'A Br⁻ lone pair attacks a bridged carbon opposite the bridge. The bond to the bridging Br breaks at that carbon.', d =>
+      attackBridge(d, 'cycloheptene', 'Br⁻')),
+    outcome('Show both mirror images', 'Use one wedge and one dash on the neighboring carbons of each seven-membered ring. Reverse both for the other enantiomer.', d => {
+      [[72, true], [259, false]].forEach(([x, front]) => {
+        const a = [x, 95], b = [x + 60, 95];
+        d.ring([a, b, move(b, 19, 34), move(b, 4, 63), move(a, 30, 77), move(a, -4, 63), move(a, -19, 34)]);
+        attached(d, a, move(a, -35, -35), 'Br', { color: bromine, face: front ? 'front' : 'back' });
+        attached(d, b, move(b, 35, -35), 'Br', { color: bromine, face: front ? 'back' : 'front' });
+      });
+      d.label([195, 101], '+');
+    })
+  ];
+  lessons['private-ch8-full-epoxide-close'] = [
+    frame('Deprotonate the halohydrin', 'Hydride takes the proton on O. The O–H bond pair stays on oxygen, leaving the alkoxide.', d =>
+      halohydrinBases(d, 'neutral', true)),
+    frame('Carry out the intramolecular SN2', 'The oxygen lone pair attacks the neighboring CH₂ bonded to Cl. Move its C–Cl bond electrons to Cl.', d =>
+      halohydrinBases(d, 'alkoxide', true)),
+    outcome('Read the neutral epoxide and separate chloride', 'The original carbon chain stays intact. The two neighboring carbons now share the third ring atom, O.', d =>
+      halohydrinBases(d, 'product', true))
+  ];
+
+  const boraneA = [137, 129], boraneB = [209, 129];
+  function internalAlkene(d, { order = 2 } = {}) {
+    d.bond(boraneA, boraneB, { order });
+    d.bond(boraneA, [103, 91]);
+    d.bond(boraneA, [107, 168]);
+    d.bond(boraneB, [245, 164]);
+  }
+  lessons['private-ch8-full-borane-ts'] = [
+    frame('Align H on the crowded end and B on the other', 'The alkene π pair moves to B. The B–H electron pair moves toward the more substituted carbon. These changes happen together.', d => {
+      internalAlkene(d);
+      boraneApproach(d, boraneB, boraneA, 53);
+    }),
+    outcome('Draw the four-center transition state', 'Dotted lines represent the two forming bonds, the weakening B–H bond, and the weakening π bond. The C–C sigma bond stays solid.', d => {
+      internalAlkene(d, { order: 1 });
+      const h = [138, 60], boron = [209, 60];
+      d.label(h, 'H', { color: teal }); d.label(boron, 'BH₂', { color: teal });
+      d.bond(h, boron, { trimA: 15, trimB: 24, dashed: true, color: guide });
+      d.bond(boraneA, h, { trimB: 15, trimA: 6, dashed: true, color: teal });
+      d.bond(boraneB, boron, { trimB: 15, trimA: 6, dashed: true, color: teal });
+      d.bond(boraneA, boraneB, { offset: -7, dashed: true, color: guide });
+      d.bond([82, 32], [82, 181]);
+      d.bond([82, 32], [94, 32]);
+      d.bond([82, 181], [94, 181]);
+      d.bond([272, 32], [272, 181]);
+      d.bond([272, 32], [260, 32]);
+      d.bond([272, 181], [260, 181]);
+      d.label([283, 29], '‡');
+    }),
+    outcome('Oxidation puts OH at the carbon that acquired B', 'Both new groups came from one face. Shown is one alcohol enantiomer. Opposite-face approach produces the other.', d => {
+      internalAlkene(d, { order: 1 });
+      attached(d, boraneA, [145, 78], 'H', { color: teal, face: 'front' });
+      attached(d, boraneB, [217, 78], 'OH', { color: teal, face: 'front' });
+    })
+  ];
+  lessons['private-ch8-full-acid-open'] = [
+    frame('Protonate O first', 'The epoxide oxygen takes H from hydronium. The hydronium O–H pair returns to its oxygen.', d => {
+      const [, , o] = methylEpoxide(d, 'neutral');
+      protonate(d, o, [226, 36], [298, 34]);
+    }),
+    frame('Send water to the carbon with two methyl groups', 'Water opens the protonated epoxide through a lone pair. The ring bond at the attacked carbon breaks back to the old oxygen.', d => {
+      const [, b, o] = methylEpoxide(d, 'protonated');
+      d.label([311, 104], 'H₂O'); d.pair([283, 106]);
+      d.arrow([283, 106], [260, 132], [223, 144], move(b, 5, 6));
+      d.arrow(mid(b, o), [223, 62], [206, 37], move(o, 8, -11));
+    }),
+    frame('Deprotonate the new oxygen', 'The O that came from the epoxide already has one H. A second water takes an H from the new O⁺. The bond pair goes back to the attached oxygen.', d => {
+      const [, b] = methylEpoxide(d, 'open');
+      const o = [210, 67], h = [260, 50];
+      d.bond(b, o, { trimB: 13 });
+      d.label(o, 'O⁺');
+      attached(d, o, [186, 27], 'H', { trimA: 12 });
+      attached(d, o, h, 'H', { trimA: 12 });
+      d.label([323, 51], 'H₂O'); d.pair([298, 50]);
+      d.arrow([298, 50], [289, 25], [274, 22], [265, 40]);
+      d.arrow(mid(o, h), [237, 77], [224, 90], [215, 81]);
+    }),
+    outcome('Show the two OH groups on neighboring carbons', 'The old oxygen and the water oxygen both end up as OH. The carbon with two methyl groups has no stereocenter.', d => {
+      const [, b] = methylEpoxide(d, 'open');
+      attached(d, b, [198, 64], 'OH', { color: violet });
+    })
+  ];
+
+  root.CHEM231_MECHANISM_CH8 = Object.freeze(lessons);
+})(typeof window === 'undefined' ? globalThis : window);
+</script>
+<script>
+/* Original Chapter 9 teaching frames. Curved arrows mark electron pairs. */
+(function () {
+  'use strict';
+
+  const ink = '#163842';
+  const focus = '#116e67';
+  const electron = '#ae4426';
+  const esc = value => String(value).replace(/[&<>"]/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;',
+  })[c]);
+  const label = (x, y, value, color = ink, size = 23) =>
+    '<text x="' + x + '" y="' + y + '" fill="' + color + '" font-size="' + size +
+    '" text-anchor="middle" dominant-baseline="central">' + esc(value) + '</text>';
+  const line = (a, b, color = ink, width = 3) =>
+    '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] +
+    '" stroke="' + color + '" stroke-width="' + width + '" stroke-linecap="round"/>';
+  function bond(a, b, order = 1, color = ink) {
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const length = Math.hypot(dx, dy);
+    return (order === 1 ? [0] : order === 2 ? [-3.8, 3.8] : [0, -6.5, 6.5])
+      .map(offset => {
+        const shorten = order === 3 && offset ? 3 : 0;
+        return line([
+          a[0] - dy / length * offset + dx / length * shorten,
+          a[1] + dx / length * offset + dy / length * shorten,
+        ], [
+          b[0] - dy / length * offset - dx / length * shorten,
+          b[1] + dx / length * offset - dy / length * shorten,
+        ], color);
+      }).join('');
+  }
+  const pair = (x, y, vertical = false, color = ink) => [-3.4, 3.4].map(offset =>
+    '<circle cx="' + (x + (vertical ? 0 : offset)) + '" cy="' +
+    (y + (vertical ? offset : 0)) + '" r="2.65" fill="' + color + '"/>').join('');
+  const mark = (x, y, r = 12) => '<circle cx="' + x + '" cy="' + y + '" r="' + r +
+    '" fill="none" stroke="' + focus + '" stroke-width="2.5" stroke-dasharray="4 4"/>';
+  function curve(start, a, b, end) {
+    const angle = Math.atan2(end[1] - b[1], end[0] - b[0]);
+    const edge = turn => [
+      end[0] - 10 * Math.cos(angle + turn),
+      end[1] - 10 * Math.sin(angle + turn),
+    ];
+    return '<path class="pa-electron-arrow" d="M' + start.join(',') + ' C' + a.join(',') +
+      ' ' + b.join(',') + ' ' + end.join(',') + '" fill="none" stroke="' + electron +
+      '" stroke-width="2.75" stroke-linecap="round"/><path d="M' + edge(-0.45).join(',') +
+      ' L' + end.join(',') + ' L' + edge(0.45).join(',') + '" fill="none" stroke="' +
+      electron + '" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"/>';
+  }
+  const frame = (title, text, drawing) => ({
+    title,
+    text,
+    svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 212" role="img" aria-label="' +
+      esc(title) + '"><title>' + esc(title) +
+      '</title><g font-family="system-ui, sans-serif">' + drawing + '</g></svg>',
+  });
+
+  const tail = (x, y, carbons = 2) => {
+    let drawing = '';
+    for (let i = 1; i <= carbons; i++) {
+      drawing += bond([x + (i - 1) * 46, y + ((i - 1) % 2) * -28],
+        [x + i * 46, y + (i % 2) * -28]);
+    }
+    return drawing;
+  };
+  function alkyne(x, y, extra = 2, color = ink) {
+    return bond([x, y], [x + 72, y], 3, color) +
+      bond([x + 72, y], [x + 126, y]) +
+      tail(x + 126, y, extra - 1);
+  }
+  function amide(x, y, side = 1) {
+    const hydrogenBonds = bond([x - side * 10, y - 8], [x - side * 26, y - 23]) +
+      bond([x - side * 10, y + 8], [x - side * 26, y + 23]);
+    return hydrogenBonds + label(x, y, 'N') + label(x + side * 16, y + 15, '⁻', ink, 20) +
+      label(x - side * 36, y - 30, 'H', ink, 18) + label(x - side * 36, y + 30, 'H', ink, 18) +
+      pair(x + side * 22, y, true);
+  }
+  function drawProtonTransfer(withArrows, extra = 1) {
+    const x = 187;
+    const y = 117;
+    return alkyne(x, y, extra) + label(134, y, 'H', focus) +
+      bond([150, y], [x, y], 1, focus) +
+      amide(87, 135) +
+      (withArrows ? curve([109, 135], [111, 109], [120, 98], [129, 105]) +
+        curve([164, y], [160, 67], [190, 65], [188, 106]) : mark(134, y, 16));
+  }
+  function drawAcetylide(x = 187, y = 114, extra = 1) {
+    return bond([x + 18, y], [x + 72, y], 3) +
+      bond([x + 72, y], [x + 126, y]) + tail(x + 126, y, extra - 1) +
+      label(x, y, 'C⁻', focus) + pair(x - 24, y, true, focus);
+  }
+  const acetylideFrames = [
+    frame('Find the terminal H', 'The H drawn here is bonded directly to a triple-bond carbon. NH₂⁻ supplies the electron pair.',
+      drawProtonTransfer(false)),
+    frame('Proton transfer · two arrows together', 'Draw N lone pair → H and C–H bond → terminal C. Both arrows belong on the same starting structures.',
+      drawProtonTransfer(true)),
+    frame('Put the charge on carbon', 'The C≡C bond stays. The carbon that lost H now has a lone pair and charge −1. The base becomes NH₃.',
+      label(95, 114, 'NH₃') + label(142, 114, '+') + drawAcetylide()),
+  ];
+
+  const namingPoints = [[80, 108], [150, 108], [220, 108], [290, 108], [345, 74], [398, 108]];
+  function namedChain(stage) {
+    return namingPoints.slice(1).map((point, i) =>
+      bond(namingPoints[i], point, i === 1 ? 3 : 1, i === 1 && stage >= 2 ? focus : ink)).join('') +
+      bond(namingPoints[3], [333, 150], 1, stage === 3 ? focus : ink) +
+      (stage === 1 ? '' : namingPoints.map(([x, y], i) => label(x, y - 27, i + 1, focus, 18)).join('')) +
+      (stage === 3 ? label(354, 171, 'methyl', focus, 19) : '');
+  }
+  function elimination(vinyl = false) {
+    const a = [160, 110], b = [244, 110], c = [305, 152], d = [361, 117];
+    const hb = vinyl ? [274, 65] : [160, 64];
+    const leave = vinyl ? [104, 152] : [244, 164];
+    return bond(a, b, vinyl ? 2 : 1, focus) + bond(b, c) + bond(c, d) +
+      bond(vinyl ? b : a, hb, 1, electron) +
+      bond(vinyl ? a : b, leave, 1, electron) +
+      (!vinyl ? bond(a, [104, 152]) + label(89, 164, 'Br') : '') +
+      label(hb[0] + (vinyl ? 10 : 0), hb[1] - 15, 'H', focus) +
+      label(leave[0] - (vinyl ? 18 : 0), leave[1] + 17, 'Br', focus) +
+      (vinyl ? amide(369, 56, -1) +
+        curve([347, 56], [330, 23], [309, 20], [295, 42]) +
+        curve([259, 88], [222, 72], [211, 85], [205, 102]) +
+        curve([129, 133], [91, 119], [66, 141], [77, 161]) :
+        amide(96, 52) +
+        curve([118, 52], [124, 22], [141, 22], [151, 44]) +
+        curve([160, 87], [185, 64], [205, 77], [203, 103]) +
+        curve([244, 135], [293, 132], [290, 174], [258, 179]));
+  }
+  function rxnChain(order) {
+    const branch = order === 3 ? [270, 111] : [270, 144];
+    return bond([144, 111], [216, 111], order, focus) +
+      bond([216, 111], branch) +
+      bond(branch, [324, branch[1] - 34]) + bond(branch, [324, branch[1] + 34]);
+  }
+  const internalAlkyne = (color = ink) => bond([106, 105], [174, 105]) +
+    bond([174, 105], [266, 105], 3, color) + bond([266, 105], [334, 105]);
+  const twoSideAlkene = (leftAbove, rightAbove, leftLabel, rightLabel, oppositeLabel) => {
+    const a = [183, 111], b = [273, 111];
+    const leftEnd = [126, leftAbove ? 65 : 157];
+    const rightEnd = [330, rightAbove ? 65 : 157];
+    return bond(a, b, 2, focus) +
+      bond(a, leftEnd) + bond(b, rightEnd) +
+      bond(a, [130, leftAbove ? 155 : 67]) + bond(b, [326, rightAbove ? 155 : 67]) +
+      (leftLabel ? label(108, leftEnd[1] + (leftAbove ? -9 : 9), leftLabel) : '') +
+      (rightLabel ? label(348, rightEnd[1] + (rightAbove ? -9 : 9), rightLabel) : '') +
+      (oppositeLabel ? label(112, leftAbove ? 170 : 53, oppositeLabel, focus) +
+        label(344, rightAbove ? 170 : 53, oppositeLabel, focus) : '');
+  };
+  const cation = (withArrow) => bond([142, 111], [214, 111], 2, focus) +
+    bond([214, 111], [278, 111]) + bond([278, 111], [328, 80]) +
+    label(219, 87, '+', electron, 24) +
+    label(320, 158, 'Br⁻') + pair(289, 148, true) +
+    (withArrow ? curve([289, 148], [268, 184], [201, 160], [211, 119]) : '');
+  const hbrFirstArrows = () => {
+    return alkyne(142, 111, 2, focus) + label(170, 52, 'H') +
+      bond([184, 52], [218, 52]) + label(237, 52, 'Br') +
+      curve([175, 105], [146, 92], [145, 73], [164, 63]) +
+      curve([197, 52], [201, 17], [230, 17], [233, 37]);
+  };
+  const vinylBromide = () => bond([138, 117], [216, 117], 2) +
+    bond([216, 117], [266, 151]) + bond([266, 151], [321, 115]) +
+    bond([216, 117], [266, 78], 1, focus) + label(286, 67, 'Br', focus);
+  const ketone = () => bond([129, 142], [195, 108]) + bond([195, 108], [256, 143]) +
+    bond([256, 143], [313, 109]) + bond([195, 108], [195, 59], 2, focus) +
+    label(195, 43, 'O', focus);
+  const enolMiddle = () => bond([135, 113], [205, 113], 2) +
+    bond([205, 113], [254, 151]) + bond([254, 151], [306, 120]) +
+    bond([205, 113], [248, 69], 1, focus) + label(275, 55, 'OH', focus);
+  function endEnol(length = 3, group = 'HO') {
+    return bond([174, 115], [246, 115], 2) +
+      bond([174, 115], [122, 80], 1, focus) +
+      label(group === 'HO' ? 95 : 71, 67, group, focus) +
+      bond([246, 115], [297, 150]) +
+      (length === 4 ? bond([297, 150], [349, 116]) : '');
+  }
+  function aldehyde(length = 3) {
+    return bond([150, 137], [150, 81], 2, focus) + label(150, 64, 'O', focus) +
+      bond([150, 137], [105, 159], 1, focus) + label(87, 170, 'H', focus) +
+      bond([150, 137], [206, 164]) + bond([206, 164], [258, 130]) +
+      (length === 4 ? bond([258, 130], [311, 164]) : '');
+  }
+  function acid(x, carbons) {
+    return bond([x, 134], [x, 76], 2, focus) +
+      label(x, 61, 'O', focus) + bond([x, 134], [x + 44, 159]) +
+      label(x + 70, 170, 'OH', focus) + bond([x, 134], [x - 55, 162]) +
+      (carbons === 3 ? bond([x - 55, 162], [x - 103, 133]) : '');
+  }
+
+  window.CHEM231_MECHANISM_CH9 = {
+    'ch9-terminal': [
+      frame('Find the triple bond', 'The three parallel lines mark C≡C in but-1-yne.',
+        alkyne(130, 107, 2, focus) + label(167, 68, 'C≡C', focus)),
+      frame('Show the hidden hydrogen', 'The left triple-bond carbon has one bond available for H.',
+        alkyne(130, 107, 2) + bond([130, 107], [100, 107], 1, focus) + label(84, 107, 'H', focus) + mark(130, 107)),
+      frame('Compare the two ends', 'The left carbon carries H. The right one continues into an ethyl group. This alkyne is terminal.',
+        alkyne(130, 107, 2) + mark(130, 107) + mark(202, 107) +
+        label(130, 150, 'terminal', focus, 19) + label(206, 66, 'chain continues', focus, 19)),
+    ],
+    'ch9-naming-locant': [
+      frame('Trace the six-carbon parent', 'Follow the longest chain through both triple-bond carbons.', namedChain(1)),
+      frame('Number from the nearer end', 'C≡C starts at carbon 2. Start counting from the left in this drawing.', namedChain(2)),
+      frame('Locate the methyl branch', 'Methyl is at carbon 4. The name is 4-methylhex-2-yne.', namedChain(3)),
+    ],
+    'ch9-acetylide-formation': acetylideFrames,
+    'ch9-base-choice': [
+      frame('Locate the acid on the left', 'The terminal C–H has pKa about 25. The comparison is with the acid formed from the base.',
+        alkyne(135, 112, 3) + bond([101, 112], [135, 112], 1, focus) +
+        label(84, 112, 'H', focus) + label(134, 151, 'pKa ≈ 25', focus, 20)),
+      frame('Compare ammonia', 'NH₂⁻ becomes NH₃. Ammonia has pKa greater than 25, so acetylide formation is favored.',
+        drawProtonTransfer(true, 3) + label(263, 180, 'NH₃ pKa > 25', focus, 20)),
+      frame('Show the favored side', 'The acetylide and NH₃ are favored. Ethoxide would give ethanol (pKa about 16), so that equilibrium favors the starting alkyne.',
+        label(88, 114, 'NH₃') + label(140, 114, '+') + drawAcetylide(181, 114, 3) +
+        label(261, 169, 'weaker acid on this side', focus, 20)),
+    ],
+    'ch9-double-elimination': [
+      frame('First E2 · make a vinyl bromide', 'These arrows move together. NH₂⁻ takes H from the neighbor of the leaving Br. The C–H pair makes C=C and the C–Br pair leaves with Br.',
+        elimination()),
+      frame('Second E2 · make the triple bond', 'From the vinyl bromide, NH₂⁻ takes the shown vinylic H. Its bond pair makes the second π bond as the remaining Br leaves.',
+        elimination(true)),
+      frame('Excess base · remove terminal H', 'Neutral but-1-yne forms first. Excess NH₂⁻ takes its terminal H, with the C–H pair staying on carbon.',
+        drawProtonTransfer(true, 2)),
+      frame('Water workup · return terminal H', 'Add water after the base step. The carbon lone pair takes an H from water. The O–H bond pair returns to O.',
+        drawAcetylide(225, 117, 2) + label(146, 134, 'H') + label(90, 134, 'HO') +
+        bond([110, 134], [132, 134]) +
+        curve([201, 117], [192, 150], [160, 158], [151, 146]) +
+        curve([121, 134], [120, 109], [102, 105], [96, 122])),
+      frame('Neutral product · but-1-yne', 'The workup gives the terminal alkyne again, with the explicit H restored.',
+        alkyne(151, 110, 2) + bond([114, 110], [151, 110], 1, focus) + label(96, 110, 'H', focus)),
+    ],
+    'ch9-complete-hydrogenation': [
+      frame('Start with two π bonds', 'Follow the highlighted triple bond. These frames track bond orders under hydrogenation on Pd/C.',
+        rxnChain(3)),
+      frame('One reduction gives C=C', 'Adding one H₂ gives an alkene on the active metal catalyst. The branch stays attached to the original carbon.',
+        rxnChain(2)),
+      frame('A second reduction gives C–C', 'Excess H₂ reduces the remaining π bond. The alkane product is 2-methylbutane.',
+        rxnChain(1)),
+    ],
+    'ch9-partial-reduction-stereo': [
+      frame('Start with but-2-yne', 'Lindlar catalyst stops at an alkene. The two methyl groups are at the ends of the skeleton.',
+        internalAlkyne(focus) + label(220, 63, 'H₂ · Lindlar catalyst', focus, 20)),
+      frame('Add the two H atoms from one side', 'Both H atoms come from the same catalyst face. In the product drawing, both H atoms are on the lower side of C=C.',
+        twoSideAlkene(true, true, '', '', 'H')),
+      frame('Read the alkene geometry', 'The methyl groups are on the same side too. The product is (Z)-but-2-ene. Na in liquid ammonia would give the opposite arrangement.',
+        twoSideAlkene(true, true, 'CH₃', 'CH₃', 'H') + label(227, 50, 'Z', focus, 24)),
+      frame('Compare the other reagent', 'Sodium in liquid ammonia favors (E)-but-2-ene. This is a different reaction with the same starting alkyne.',
+        twoSideAlkene(true, false, 'CH₃', 'CH₃', 'H') + label(227, 50, 'E', focus, 24)),
+    ],
+    'ch9-hx-terminal': [
+      frame('One equivalent of HBr · identify the carbons', 'With no peroxide, H adds to the terminal carbon. The more substituted carbon bears the positive charge in the usual introductory ionic mechanism.',
+        alkyne(142, 111, 2, focus) + mark(142, 111) + mark(214, 111) +
+        label(129, 152, 'terminal', focus, 18) + label(222, 73, 'inner', focus, 18)),
+      frame('Protonate the alkyne', 'One π bond attacks H. The H–Br bond pair moves to Br, giving Br⁻.',
+        hbrFirstArrows()),
+      frame('Capture the vinyl cation', 'The inner carbon bears the +. A lone pair on Br⁻ attacks that carbon.',
+        cation(true)),
+      frame('One equivalent leaves an alkene', 'The product is 2-bromobut-1-ene. Its C=C can react again if excess HBr is present.',
+        vinylBromide()),
+    ],
+    'ch9-mercury-hydration': [
+      frame('Locate the inner alkyne carbon', 'This is a placement map for net acid/mercury hydration of but-1-yne. Track the oxygen-bearing carbon through the enol.',
+        alkyne(143, 110, 2, focus) + mark(215, 110) + label(215, 71, 'inner carbon', focus, 19)),
+      frame('The enol has OH on the inner carbon', 'The net addition places OH on the inner carbon. The C=C and OH are both present in the enol.',
+        enolMiddle()),
+      frame('Tautomerization gives butan-2-one', 'The same oxygen-bearing carbon is C=O. The original terminal carbon is now CH₃. Open Keep oxygen on the same carbon for the proton-transfer arrows.',
+        ketone()),
+    ],
+    'ch9-borane-hydration': [
+      frame('Add B and H from the same side', 'In the same step, one π pair reaches B and the B–H pair makes the new C–H bond on the inner carbon.',
+        alkyne(174, 115, 1, focus) + label(133, 55, '(Sia)₂B') +
+        bond([174, 55], [229, 55]) + label(245, 55, 'H') +
+        curve([207, 109], [173, 101], [165, 84], [163, 66]) +
+        curve([203, 55], [223, 25], [266, 63], [250, 105])),
+      frame('Put boron on the less crowded end', 'The organoborane shown is the product of syn addition. B is at the terminal end, with the incoming H on the other carbon.',
+        endEnol(3, '(Sia)₂B') + bond([246, 115], [302, 74]) + label(319, 61, 'H', focus)),
+      frame('Oxidation replaces boron with OH', 'Follow the same carbon. The temporary enol has OH directly attached to the end of C=C.',
+        endEnol()),
+      frame('The end carbon becomes C=O', 'The carbonyl carbon retains H. The product is the aldehyde propanal.',
+        aldehyde()),
+    ],
+    'ch9-tautomer-map': [
+      frame('Track the oxygen-bearing carbon', 'This is the enol of butanal. The marked carbon already holds OH. That C–O connection stays throughout.',
+        endEnol(4) + mark(174, 115, 14)),
+      frame('Protonate the carbon next to OH', 'In this acid-catalyzed example, the π bond takes a proton from H₃O⁺. The O–H bond of hydronium returns its pair to O.',
+        endEnol(4) + label(283, 50, 'H', focus) +
+        bond([298, 50], [327, 50]) + label(357, 50, 'OH₂⁺') +
+        curve([225, 111], [260, 121], [285, 91], [283, 64]) +
+        curve([313, 50], [316, 20], [345, 15], [339, 36])),
+      frame('The O lone pair makes the carbonyl bond', 'The protonated enol can be drawn with C⁺ next to oxygen. Showing the lone-pair donation gives its resonance form with C=OH⁺.',
+        bond([174, 115], [246, 115]) + tail(246, 115, 2) +
+        bond([174, 115], [122, 80], 1, focus) + label(98, 67, 'HO', focus) +
+        label(168, 145, '+', electron) + pair(105, 94) +
+        curve([105, 94], [105, 118], [137, 116], [148, 98])),
+      frame('Water removes the H from O', 'Water uses a lone pair to take the proton. The O–H pair returns to the carbonyl oxygen, giving neutral C=O.',
+        bond([174, 135], [174, 82], 2, focus) + label(174, 65, 'O⁺', focus) +
+        bond([174, 135], [231, 165]) + tail(231, 165, 2) +
+        bond([192, 65], [219, 65], 1, electron) + label(233, 65, 'H', focus) +
+        label(315, 64, 'H₂O') + pair(280, 64, true) +
+        curve([280, 64], [274, 37], [243, 35], [238, 53]) +
+        curve([207, 65], [213, 101], [184, 104], [178, 78])),
+      frame('The final aldehyde is butanal', 'The oxygen stayed on the same carbon. The adjacent carbon gained H and C=C became C–C.',
+        aldehyde(4)),
+    ],
+    'ch9-x2-stop-or-continue': [
+      frame('Start with but-2-yne and one Br₂', 'One equivalent supplies two Br atoms. Track the two carbons of the triple bond.',
+        internalAlkyne(focus) + label(220, 63, '1 equivalent Br₂', focus, 20)),
+      frame('Put one Br on each carbon', 'The net first addition consumes one π bond. Both original methyl groups remain on the carbon skeleton.',
+        twoSideAlkene(true, false, 'Br', 'Br', '')),
+      frame('Read the opposite arrangement', 'The two Br groups are on opposite sides of C=C in the major E dibromoalkene. An extra Br₂ can add across the remaining C=C.',
+        twoSideAlkene(true, false, 'Br', 'Br', '') + label(227, 57, 'E', focus, 24)),
+      frame('Compare two equivalents', 'With a second Br₂, the remaining π bond reacts. Each former triple-bond carbon now bears two bromines.',
+        bond([111, 112], [175, 112]) + bond([175, 112], [276, 112], 1, focus) +
+        bond([276, 112], [340, 112]) +
+        bond([175, 112], [142, 70]) + label(128, 54, 'Br', focus) +
+        bond([175, 112], [142, 154]) + label(128, 170, 'Br', focus) +
+        bond([276, 112], [309, 70]) + label(323, 54, 'Br', focus) +
+        bond([276, 112], [309, 154]) + label(323, 170, 'Br', focus)),
+    ],
+    'ch9-cleavage-endpoints': [
+      frame('Mark the cut bond', 'Oxidative cleavage of pent-2-yne splits the C≡C. Save each former triple-bond carbon as part of its fragment.',
+        bond([96, 110], [154, 110]) + bond([154, 110], [246, 110], 3, focus) +
+        bond([246, 110], [301, 110]) + bond([301, 110], [345, 81]) +
+        '<path d="M200 62V156" stroke="' + electron + '" stroke-width="2.5" stroke-dasharray="6 4"/>' +
+        mark(154, 110) + mark(246, 110)),
+      frame('Follow the methyl side', 'The former triple-bond carbon attached to methyl becomes the carboxyl carbon of acetic acid.',
+        acid(157, 2) + label(169, 29, '2 carbons', focus, 21)),
+      frame('Account for both fragments', 'The ethyl side gives propionic acid. Count two carbons in acetic acid and three in propionic acid.',
+        acid(122, 2) + label(228, 133, '+') + acid(382, 3) +
+        label(128, 29, 'acetic acid', focus, 19) + label(370, 29, 'propionic acid', focus, 19)),
+    ],
+    'ch9-alkylation-sn2': [
+      acetylideFrames[1],
+      frame('Draw both SN2 arrows together', 'The acetylide lone pair attacks the CH₂ bearing Br. The CH₂–Br bond pair goes to Br in the same step.',
+        drawAcetylide(144, 109) +
+        bond([75, 109], [103, 109], 1, focus) + label(53, 109, 'Br', focus) +
+        bond([103, 109], [75, 154]) +
+        curve([120, 109], [149, 61], [111, 49], [105, 99]) +
+        curve([88, 109], [78, 65], [54, 71], [53, 96])),
+      frame('The new C–C bond gives pent-2-yne', 'The original three carbons gained the two from bromoethane. Br leaves with the electron pair.',
+        bond([104, 144], [160, 109]) + bond([160, 109], [212, 109], 1, focus) +
+        bond([212, 109], [285, 109], 3) + bond([285, 109], [344, 109]) +
+        label(382, 109, '+') + label(421, 109, 'Br⁻')),
+    ],
+    'ch9-synthesis-backwards': [
+      frame('Mark the bond next to C≡C', 'The target has methyl on the left and isopropyl on the right. Mark the single bond that attached methyl.',
+        bond([114, 111], [172, 111], 1, focus) + bond([172, 111], [249, 111], 3) +
+        bond([249, 111], [306, 111]) + bond([306, 111], [359, 78]) +
+        bond([306, 111], [359, 144]) + mark(143, 111, 13)),
+      frame('Make the fragments match the reaction', 'The methyl fragment becomes CH₃I. Keep the branched group on the terminal alkyne.',
+        label(106, 111, 'CH₃I', focus) + label(163, 111, '+') +
+        bond([212, 111], [280, 111], 3) + bond([280, 111], [336, 111]) +
+        bond([336, 111], [392, 78]) + bond([336, 111], [392, 144])),
+      frame('Use methyl as the attack site', 'Make the acetylide first. Its carbon lone pair attacks methyl carbon while the C–I pair goes to I. The other cut would require attacking a secondary carbon.',
+        label(46, 109, 'I') + bond([59, 109], [87, 109], 1, focus) +
+        label(107, 109, 'CH₃', focus) +
+        label(177, 109, 'C⁻', focus) + pair(152, 109, true) +
+        bond([195, 109], [248, 109], 3) + bond([248, 109], [306, 109]) +
+        bond([306, 109], [359, 76]) + bond([306, 109], [359, 142]) +
+        curve([152, 109], [151, 65], [110, 65], [107, 95]) +
+        curve([71, 109], [82, 146], [46, 149], [46, 124])),
+    ],
+  };
+})();
+</script>
+<script>
 /* Chapter practice entry inside the existing CHEM 231 start page. */
 (function () {
   'use strict';
 
   const core = window.ChemPrivateAdditionsCore;
   const chapters = [window.CHEM231_CH8_CONTENT, window.CHEM231_CH9_CONTENT].filter(Boolean);
+  const workedFrames = {
+    ...window.CHEM231_MECHANISM_CORE,
+    ...window.CHEM231_MECHANISM_CH8,
+    ...window.CHEM231_MECHANISM_CH9,
+  };
   const course = document.getElementById('work');
   if (!core || !course || !chapters.length) return;
 
   const route = '#chapter-practice';
+  const homeworkLink = '';
   const ozonolysisRoute = route + '/ozonolysis';
   const ozonolysisId = 'ch8-o3-wiley-813';
   const testSession = new URLSearchParams(location.search).get('qa') === '1';
@@ -2208,7 +3716,7 @@ window.CHEM231_PRIVATE_CHALLENGES = [
     app.innerHTML = '<nav class="pa-nav" aria-label="Chapter practice">' +
       button('home', '', 'Study home') + button('chapter', 8, 'Chapter 8', study.chapter === 8) +
       (chapters.some(chapter => chapter.chapter === 9) ? button('chapter', 9, 'Chapter 9', study.chapter === 9) : '') +
-      '<a href="#" id="pa-back">Original CHEM 231 study</a></nav>' +
+      homeworkLink + '<a href="#" id="pa-back">Original CHEM 231 study</a></nav>' +
       (testSession ? '<p class="pa-muted">Test session. Practice records stay in this tab.</p>' : '') +
       '<p class="pa-error" id="pa-storage" role="status" hidden>Browser storage is unavailable. Export this session before closing the page.</p>' + body;
     storageNotice();
@@ -2224,11 +3732,13 @@ window.CHEM231_PRIVATE_CHALLENGES = [
 
   function molecule(smiles, label) {
     try {
-      const mol = OCL.Molecule.fromSmiles(smiles);
-      const svg = mol.toSVG(360, 150, 'pa-molecule-' + (++renderSequence), {
+      const { svg, unspecifiedDoubleBond } = Chem231MoleculePicture.depict(
+        OCL.Molecule, smiles, 360, 150, 'pa-molecule-' + (++renderSequence), {
         autoCrop: true, autoCropMargin: 15, suppressCIPParity: true, suppressESR: true, suppressChiralText: true,
       });
-      return '<figure>' + svg.replace('<svg ', '<svg role="img" aria-label="' + esc(label) + '" ') + '</figure>';
+      return '<figure>' + svg.replace('<svg ', '<svg role="img" aria-label="' + esc(label) + '" ') +
+        (unspecifiedDoubleBond ? '<figcaption class="pa-muted">' + Chem231MoleculePicture.note + '</figcaption>' : '') +
+        '</figure>';
     } catch {
       return '<p class="pa-error">A structure could not load. Skip this item.</p>';
     }
@@ -2241,7 +3751,7 @@ window.CHEM231_PRIVATE_CHALLENGES = [
   }
 
   function conditions(reagents) {
-    if (!reagents) return '';
+    if (!reagents || reagents === 'Count substitution') return '';
     return '<p><strong>Given</strong> ' + esc(Array.isArray(reagents) ? reagents.join(' · ') : reagents) + '</p>';
   }
 
@@ -2331,29 +3841,65 @@ window.CHEM231_PRIVATE_CHALLENGES = [
       '</ul></details></section></aside></div>');
   }
 
+  function lessonStep(frames, index) {
+    const frame = frames[index];
+    return '<div class="pa-step-caption" aria-live="polite" aria-atomic="true">' +
+      '<p class="pa-kicker">Step ' + (index + 1) + ' of ' + frames.length + '</p>' +
+      '<h3>' + esc(frame.title) + '</h3><p>' + esc(frame.text) + '</p></div>' +
+      '<div class="pa-step-art">' + frame.svg + '</div>' +
+      '<div class="pa-row">' +
+      (index > 0 ? button('step', index - 1, 'Previous step') : '') +
+      (index + 1 < frames.length ? button('step', index + 1, 'Next step', true)
+        : button('step', 0, 'Start again')) +
+      '</div>';
+  }
+
+  function changeLessonStep(value) {
+    if (study.view.kind !== 'lesson' && study.view.kind !== 'draw') return;
+    const frames = workedFrames[study.view.id];
+    const index = Number(value);
+    const stepper = app.querySelector('.pa-lesson-stepper');
+    if (!stepper || !Number.isInteger(index) || !frames?.[index]) return;
+    const forward = index > (study.view.step || 0);
+    study.view.step = index;
+    persist();
+    stepper.innerHTML = lessonStep(frames, index);
+    const follow = forward ? (index + 1 < frames.length ? index + 1 : 0) : Math.max(0, index - 1);
+    const control = stepper.querySelector('[data-value="' + follow + '"]') ||
+      stepper.querySelector('button');
+    control?.focus({ preventScroll: true });
+    stepper.scrollIntoView({ block: 'nearest' });
+  }
+
+  function workedStepper(frames) {
+    const position = Number.isInteger(study.view.step) ? study.view.step : 0;
+    const step = Math.max(0, Math.min(position, frames.length - 1));
+    return '<div class="pa-lesson-stepper" aria-label="Worked example steps">' + lessonStep(frames, step) + '</div>';
+  }
+
   function lessonPage(record) {
     const { chapter, unit, lesson } = record;
     if (!study.seen[lesson.id]) study.seen[lesson.id] = Date.now();
     study.lastLesson = lesson.id;
     persist();
     const example = lesson.worked || {};
-    const steps = (example.steps || []).map(step => '<li>' + esc(step) + '</li>').join('');
+    const frames = workedFrames[lesson.id];
+    const steps = (frames ? frames.map(frame => frame.text) : example.steps || [])
+      .map(step => '<li>' + esc(step) + '</li>').join('');
     const products = example.products || (example.product ? [example.product] : []);
     const explanation = '<p><strong>' + esc(lesson.rule) + '</strong></p>' + text(lesson.why);
-    const step = Math.min(study.view.step || 0, Math.max(0, (example.steps || []).length - 1));
-    const stepCount = (example.steps || []).length;
+    const workedExample = frames?.length
+      ? workedStepper(frames)
+      : products.length ? '<div class="pa-equation">' +
+        (example.start ? molecules([example.start], 'Worked starting structure') : '<div></div>') +
+        '<div class="pa-arrow" aria-hidden="true">→</div>' + molecules(products, 'Worked product') + '</div>'
+        : molecules(example.start ? [example.start] : [], 'Worked structure');
     show('<section class="pa-panel"><p class="pa-kicker">Chapter ' + chapter.chapter + ' · ' + esc(unit.title) +
       '</p><h1>' + esc(lesson.title) + '</h1>' + explanation +
       (lesson.watch ? '<p class="pa-muted"><strong>Watch for</strong> ' + esc(lesson.watch) + '</p>' : '') +
       '<h2>Worked example</h2>' + conditions(example.reagents) +
-      (products.length ? '<div class="pa-equation">' +
-        (example.start ? molecules([example.start], 'Worked starting structure') : '<div></div>') +
-        '<div class="pa-arrow" aria-hidden="true">→</div>' + molecules(products, 'Worked product') + '</div>' :
-        molecules(example.start ? [example.start] : [], 'Worked structure')) +
-      (stepCount ? '<div class="pa-feedback"><p class="pa-kicker">Reasoning · ' + (step + 1) + ' of ' + stepCount +
-        '</p><p>' + esc(example.steps[step]) + '</p><div class="pa-row">' +
-        (step > 0 ? button('step', step - 1, 'Previous step') : '') + (step + 1 < stepCount ? button('step', step + 1, 'Next step') : '') +
-        '</div></div><details><summary>All example steps</summary><ol>' + steps + '</ol></details>' : '') +
+      workedExample +
+      (steps ? '<details><summary>All example steps</summary><ol>' + steps + '</ol></details>' : '') +
       '<div class="pa-row">' + (lesson.checks?.length ? button('checks', lesson.id, 'Try a different example', true) : '') +
       (lesson.transfer ? button('draw', lesson.transfer.id || lesson.id + '-draw',
         lesson.checks?.length ? 'Draw a product' : 'Try one drawing', !lesson.checks?.length) : '') +
@@ -2419,8 +3965,9 @@ window.CHEM231_PRIVATE_CHALLENGES = [
     show('<section class="pa-panel"><p class="pa-kicker">' + (view.mode === 'review' ? 'Later review' : 'Practice after example') +
       ' · ' + (view.position + 1) + ' of ' + view.itemIds.length + '</p><h1>' + esc(lesson.title) + '</h1>' +
       (view.mode === 'review' && view.presentation.familiar ? '<p class="pa-muted">You have seen this item before.</p>' : '') +
+      '<fieldset><legend>' + esc(item.prompt) + '</legend>' +
       molecules(item.start ? [item.start] : [], 'Starting structure') + conditions(item.reagents) +
-      '<fieldset><legend>' + esc(item.prompt) + '</legend><div class="pa-stack">' + choices + '</div></fieldset>' +
+      '<div class="pa-stack">' + choices + '</div></fieldset>' +
       (view.mode === 'review' ? '<label><input id="pa-nohelp" type="checkbox"' + (current.noHelp ? ' checked' : '') +
         '> I used no help on this attempt</label>' : '') +
       '<p id="pa-status" role="status"></p><div class="pa-row">' + button('check-choice', item.id, 'Check this decision', true) +
@@ -2478,9 +4025,13 @@ window.CHEM231_PRIVATE_CHALLENGES = [
       (results.ok === true ? 'Product drawings match.' : results.ok === false ? 'A product needs another look.' : 'Drawing check pending.') +
       '</strong> ' + esc(results.message || '') + '</p>' + (resultBoxes ? '<ul>' + resultBoxes + '</ul>' : '') +
       '<p class="pa-muted">' + esc(label) + '. Written reasoning and hand-drawn arrows remain for review.</p></div>' : '';
-    if (active.revealed) feedback += '<section class="pa-feedback"><h2>Worked answer</h2>' +
-      molecules(task.expected || [], 'Answer structure') + text(task.reason) +
-      (task.steps?.length ? '<ol>' + task.steps.map(step => '<li>' + esc(step) + '</li>').join('') + '</ol>' : '') + '</section>';
+    if (active.revealed) {
+      const frames = workedFrames[key];
+      feedback += '<section class="pa-feedback"><h2>Worked answer</h2>' +
+        (frames?.length ? workedStepper(frames) : molecules(task.expected || [], 'Answer structure') +
+          (task.steps?.length ? '<ol>' + task.steps.map(step => '<li>' + esc(step) + '</li>').join('') + '</ol>' : '')) +
+        text(task.reason) + '</section>';
+    }
     const boxes = Array.from({ length: count }, (_, index) => '<div class="pa-task"><h3>Structure ' + (index + 1) +
       '</h3><div class="pa-drawing" data-pa-slot="' + index + '" role="group" aria-label="Draw structure ' + (index + 1) + '"></div></div>').join('');
     show('<section class="pa-panel"><p class="pa-kicker">Chapter ' + chapter.chapter + ' · ' +
@@ -2605,7 +4156,7 @@ window.CHEM231_PRIVATE_CHALLENGES = [
       setView({ kind: 'home' });
     }
     if (action === 'lesson' && record) setView({ kind: 'lesson', id: value, step: 0 });
-    if (action === 'step') setView({ ...study.view, step: Number(value) });
+    if (action === 'step') changeLessonStep(value);
     if ((action === 'checks' || action === 'review') && record) openQuestions(record, action === 'checks' ? 'lesson' : 'review');
     if (action === 'next-check') setView({ ...study.view, position: study.view.position + 1, presentation: null });
     if (action === 'check-choice') checkChoice(value);
@@ -2641,20 +4192,22 @@ window.CHEM231_PRIVATE_CHALLENGES = [
     persist();
   });
   function syncRoute() {
-    const openOzonolysis = location.hash === ozonolysisRoute && lessons.has(ozonolysisId);
-    const open = location.hash === route || openOzonolysis;
+    const lessonPrefix = route + '/lesson/';
+    const lessonId = location.hash === ozonolysisRoute ? ozonolysisId :
+      location.hash.startsWith(lessonPrefix) ? location.hash.slice(lessonPrefix.length) : '';
+    const record = lessons.get(lessonId);
+    const open = location.hash === route || !!record;
     app.hidden = !open;
     course.hidden = open;
     launch.hidden = open;
-    if (openOzonolysis) {
-      study.chapter = 8;
-      setView({ kind: 'lesson', id: ozonolysisId, step: 0 });
+    if (record) {
+      study.chapter = record.chapter.chapter;
+      setView({ kind: 'lesson', id: lessonId, step: 0 });
     } else if (open) render();
     else destroyEditors();
   }
   window.addEventListener('hashchange', syncRoute);
   syncRoute();
 })();
-
 </script>
 </body></html>

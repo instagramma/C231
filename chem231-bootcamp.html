@@ -8408,6 +8408,72 @@ function chapterWorkedBondLine(id){
   if(!parts)throw new Error("Missing worked-example structure: "+id);
   return examBondLineCard(parts);
 }
+function chapterMechanismMarkup(frames){
+  const content=frame=>'<h4 style="margin:0 0 6px">'+esc(frame.title)+'</h4>'+frame.drawing+'<p style="margin:6px 0">'+esc(frame.note)+'</p>';
+  return '<section class="why" data-chapter-mechanism style="margin:10px 0;padding:12px">'+
+    '<p class="muted" aria-live="polite" data-mechanism-progress style="margin:0 0 5px">Step 1 of '+frames.length+'</p>'+
+    '<div data-mechanism-art>'+content(frames[0])+'</div>'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn ghost small" type="button" data-mechanism-back disabled>Previous step</button><button class="btn small" type="button" data-mechanism-next>Next step</button></div>'+
+    frames.map(frame=>'<template>'+content(frame)+'</template>').join('')+'</section>';
+}
+function chapterMountWorkedMechanism(lesson){
+  const guide=lesson.querySelector('[data-chapter-mechanism]');
+  if(!guide)return;
+  const frames=[...guide.querySelectorAll('template')],art=guide.querySelector('[data-mechanism-art]');
+  const progress=guide.querySelector('[data-mechanism-progress]');
+  const previous=guide.querySelector('[data-mechanism-back]'),next=guide.querySelector('[data-mechanism-next]');
+  let index=0;
+  const goTo=target=>{
+    if(target<0||target>=frames.length)return;
+    index=target;
+    art.replaceChildren(frames[index].content.cloneNode(true));
+    progress.textContent='Step '+(index+1)+' of '+frames.length;
+    previous.disabled=index===0;
+    next.disabled=index===frames.length-1;
+  };
+  previous.addEventListener('click',()=>goTo(index-1));
+  next.addEventListener('click',()=>goTo(index+1));
+}
+function chapterResonanceDrawing(fw,state,arrows,description){
+  const svg=alSvgEl('svg',{viewBox:alViewBox(),role:'img','aria-label':description,style:'width:100%;max-width:390px;height:auto;display:block;margin:auto'});
+  alDrawStructure(svg,fw,state,{arrows});
+  svg.querySelectorAll('.al-arrow').forEach(path=>path.setAttribute('data-electron-arrow',''));
+  return alTutorFigure(svg).outerHTML;
+}
+function chapterResonanceExample(key){
+  const acetate=key==='acetate';
+  const {fw,start}=alBuild(alMolecule(key));
+  const arrows=acetate
+    ?[{from:'lp:o2',to:'bond:c-o2'},{from:'bond:c-o1',to:'atom:o1'}]
+    :[{from:'bond:c1-c2',to:'bond:c2-c3'}];
+  const move=rxEvaluateMove(fw,start,arrows);
+  if(!move.legal||!move.validity?.ok)throw new Error('Invalid worked resonance arrows for '+key);
+  return chapterMechanismMarkup([
+    {title:'Find the electrons',drawing:chapterResonanceDrawing(fw,start,[],acetate?'Acetate with a single-bonded negative O and a double-bonded neutral O.':'Allyl cation with a double bond on the left and positive charge on the right.'),
+     note:acetate?'Find one pair on the single-bonded O⁻ and the pair in the existing C=O π bond.':'Find the C=C π bond and the carbon marked +.'},
+    {title:acetate?'Move both pairs together':'Move the π pair',drawing:chapterResonanceDrawing(fw,start,arrows,acetate?'One curved arrow from O⁻ lone pair to its C–O bond. Another curved arrow from the C=O bond to its oxygen.':'Curved arrow from the left-hand π bond to the neighboring single bond.'),
+     note:acetate?'The O⁻ pair makes the new π bond. The old π pair goes onto the other oxygen, keeping carbon at eight electrons.':'The arrow starts on the π bond and ends on the neighboring C–C bond near C⁺.'},
+    {title:'Check the resulting contributor',drawing:chapterResonanceDrawing(fw,move.result,[],acetate?'Acetate with charge and double bond on swapped oxygens.':'Allyl cation with a double bond on the right and positive charge on the left.'),
+     note:acetate?'The O atoms trade bond orders and charge. Acetate still has a total charge of −1.':'The double bond is now on the right. The positive charge is on the left. The atoms stay where they were.'}
+  ]);
+}
+function chapterProtonTransferExample(){
+  const spec=protonArrowSpec('acetic-methoxide');
+  const reactants=arrows=>'<div class="proton-arrow-board">'+protonArrowMarkup(spec,{arrows,pending:null},'learn-proton-worked')
+    .replaceAll(' role="button" tabindex="0"','').replaceAll('data-point=','data-worked-point=')+'</div>';
+  const acetate=alBuild(alMolecule('acetate'));
+  const acetateDrawing=chapterResonanceDrawing(acetate.fw,acetate.start,[],'Acetate, with negative charge on its singly bonded oxygen.');
+  const methanol='<svg viewBox="0 0 130 85" role="img" aria-label="Neutral methanol. The new bond is O–H." style="width:100%;max-width:150px;height:auto"><path d="M15 45 L47 45 M70 45 L99 45" fill="none" stroke="#25313a" stroke-width="3"/><text x="59" y="52" text-anchor="middle" font-size="22" fill="#25313a">O</text><text x="110" y="52" text-anchor="middle" font-size="22" fill="#25313a">H</text><g fill="#25313a"><circle cx="54" cy="22" r="2.4"/><circle cx="64" cy="22" r="2.4"/><circle cx="54" cy="68" r="2.4"/><circle cx="64" cy="68" r="2.4"/></g></svg>';
+  const products='<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:center"><div>'+acetateDrawing+'<p style="text-align:center">Acetate (−1)</p></div><div style="text-align:center">'+methanol+'<p>Methanol (neutral)</p></div></div>';
+  return chapterMechanismMarkup([
+    {title:'Find the proton and the electron pair',drawing:reactants([]),
+     note:'Find the H on acetic acid’s O–H bond. The other oxygen, on methoxide, has the pair that will attack.'},
+    {title:'Draw both arrows on the reactants',drawing:reactants(spec.expected),
+     note:'The methoxide lone pair goes to H. The old O–H bond pair goes back to the acid oxygen. Both arrows show one proton-transfer step.'},
+    {title:'Check the products and charges',drawing:products,
+     note:'The transferred H is now on methanol. The old acid oxygen has the extra pair, and acetate carries −1. Total charge stays −1.'}
+  ]);
+}
 const CHAPTER_LEARNING_UNITS={
   ch2:[
     {
@@ -8439,7 +8505,7 @@ const CHAPTER_LEARNING_UNITS={
       goal:"I can put an arrow tail on electrons and its head at their destination.",
       explain:"A full curved arrow represents one pair of electrons. The tail starts at that pair: a lone pair or a bond. The head shows where the pair ends. For resonance in Chapter 2, move lone pairs and π electrons while keeping all atoms and the σ framework fixed. In Chapter 3 reactions, a σ bond such as O–H can break, so an arrow can start on that bond.",
       steps:["Point to the electron pair before drawing a tail.","If the pair becomes a bond, point the head toward the new bond; if it becomes a lone pair, point the head at the receiving atom.","Draw the result and check the affected atoms. Decide whether this is resonance of one species or a reaction that changes connectivity."],
-      exampleHtml:()=>courseStructureDiagram("allyl-cation-pair","Two resonance contributors of the allyl cation with the positive charge on opposite terminal carbons","One-arrow example: move a π pair toward the carbon with a positive charge")+"<p>In the starting contributor, locate the C=C bond and the neighboring carbon marked +. Draw one arrow from the <b>C=C π bond to the neighboring C–C bond</b>. That new π bond fills the electron-poor carbon's octet. The positive charge appears at the other end. The atoms did not move.</p>",
+      visualFirst:true,exampleHtml:()=>chapterResonanceExample("allyl-cation"),
       practiceIds:["ar-07","rz-22","rz-36"],lab:"reslab"
     },
     {
@@ -8447,7 +8513,7 @@ const CHAPTER_LEARNING_UNITS={
       goal:"I can draw a valid next contributor with the correct bonds, lone pairs, and charges.",
       explain:"A contributor is one drawing used to describe a single molecule's electrons. A legal move preserves atom connectivity, total charge, and the number of electrons. Carbon, nitrogen, and oxygen may not exceed eight electrons. If a pair enters an already full atom, a second pair must leave in the same move.",
       steps:["Find a lone pair next to a π bond or electron-poor atom; alternatively, find a π bond next to an electron-poor atom.","Move the pair and add a second arrow when necessary to protect the octet.","Update bond orders, lone pairs, and formal charges. Sum charges before and after; they must match."],
-      exampleHtml:()=>courseStructureDiagram("acetate-pair","Two equivalent acetate contributors with the double bond and negative charge on opposite oxygens","Acetate: two arrows must work together")+"<p>Start with the single-bond O⁻. One lone pair forms the new C=O π bond. At the same time, the old C=O π pair moves onto the other oxygen. Leaving out that second arrow would give carbon ten electrons.</p><p>Afterward, the new double-bond O has two lone pairs and no formal charge; the new single-bond O has three lone pairs and −1. <b>Total charge stays −1.</b></p>",
+      visualFirst:true,exampleHtml:()=>chapterResonanceExample("acetate"),
       practiceIds:["rz-16","rz-27","rz-34","rz-44"],lab:"reslab"
     },
     {
@@ -8489,7 +8555,7 @@ const CHAPTER_LEARNING_UNITS={
       goal:"I can draw the bond-forming and bond-breaking arrows on the molecules themselves.",
       explain:"For the lone-pair-base proton transfers here, two electron pairs move in one step. The base's lone pair forms its new bond to H. The old H–A bond breaks, with its pair returning to A. A is simply the atom that was holding H. Both arrows show electrons; neither arrow starts on the H.",
       steps:["Find the base's lone pair and the acid's specific H.","Draw arrow 1 from that lone pair to H.","Draw arrow 2 from the old H–A bond to A. Then draw products and update charges."],
-      exampleHtml:()=>'<div class="proton-arrow-board"><h3>Worked arrows: acetic acid + methoxide</h3>'+protonArrowMarkup(protonArrowSpec("acetic-methoxide"),{arrows:protonArrowSpec("acetic-methoxide").expected,pending:null},"learn-proton-worked").replaceAll(' role="button" tabindex="0"','').replaceAll('data-point=','data-worked-point=')+'</div><p><b>Arrow 1:</b> the lone pair on the separate methoxide O⁻ goes to the acid’s O–H hydrogen. <b>Arrow 2:</b> the old O–H bond pair goes back to that acid O. Together they form acetate (−1) and methanol (0); total charge remains −1.</p><p>The second arrow starts on a <b>σ bond</b>. This is allowed because a reaction breaks O–H. In resonance, the σ framework stays fixed. Trace both curves with your finger, then try drawing them in the practice below.</p>',
+      visualFirst:true,exampleHtml:chapterProtonTransferExample,
       practiceIds:["EXACT-AB8-20260911-01","SIM-AB8-20260911-01","AB3-arw07"]
     },
     {
@@ -8575,7 +8641,10 @@ VIEWS.learn = (v) => {
     const index=units.indexOf(unit),next=units[index+1],previous=units[index-1];
     v.appendChild(back(ch.name,()=>{S.learnUnit=null;render();window.scrollTo(0,0);}));
     const lesson=el('article',{class:'card learn-unit','data-learn-unit':unit.id});
-    lesson.innerHTML='<span class="tag violet">'+esc(ch.name.split(' — ')[0])+' · LESSON '+(index+1)+' OF '+units.length+'</span><h2>'+esc(unit.title)+'</h2><div class="why"><b>Your goal</b><p style="margin:4px 0">'+esc(unit.goal)+'</p></div><p>'+esc(unit.explain)+'</p><h3>How to work through it</h3><ol>'+unit.steps.map(s=>'<li style="margin:8px 0">'+esc(s)+'</li>').join('')+'</ol><h3>See it worked out</h3><div class="learn-worked">'+unit.exampleHtml()+'</div>';
+    const rule='<p>'+esc(unit.explain)+'</p><h3>How to work through it</h3><ol>'+unit.steps.map(s=>'<li style="margin:8px 0">'+esc(s)+'</li>').join('')+'</ol>';
+    const example='<h3>See it worked out</h3><div class="learn-worked">'+unit.exampleHtml()+'</div>';
+    lesson.innerHTML='<span class="tag violet">'+esc(ch.name.split(' — ')[0])+' · LESSON '+(index+1)+' OF '+units.length+'</span><h2>'+esc(unit.title)+'</h2><div class="why"><b>Your goal</b><p style="margin:4px 0">'+esc(unit.goal)+'</p></div>'+(unit.visualFirst?example+rule:rule+example);
+    if(unit.visualFirst)chapterMountWorkedMechanism(lesson);
     if(ch.id==="ch4")renderCourseLessonExtras(lesson,unit);
     const practiceCount=ch.id==="ch4"?unit.guidedIds.length:unit.practiceIds.length;
     const action=el('div',{class:'why',style:'margin:18px 0 8px'});
