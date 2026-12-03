@@ -645,6 +645,11 @@ if(typeof module!=='undefined'&&module.exports)module.exports=MolecularGrader;
     return element('a', label, { href, target: '_blank', rel: 'noopener noreferrer' });
   }
 
+  function assignmentLink() {
+    return link('Open Homework ' + assignment + ' in Wiley through Canvas',
+      'https://smccd.instructure.com/courses/73887/assignments/' + assignmentIds[assignment]);
+  }
+
   function save() {
     try {
       if (canSave) localStorage.setItem(storageKey, JSON.stringify(store));
@@ -775,14 +780,13 @@ if(typeof module!=='undefined'&&module.exports)module.exports=MolecularGrader;
       }
       content.push(figure);
     }
-    const original = 'https://smccd.instructure.com/courses/73887/assignments/' + assignmentIds[assignment];
     const source = disclosure('Question source');
     if (transcript) source.append(link('Open saved text transcript', encodeURI(transcript)));
     if (transcriptText) source.append(disclosure('Read saved transcript',
       element('pre', transcriptText, { class: 'redo-transcript' })));
     if (imagePath && (transcript || transcriptText)) source.append(element('p',
       'Use the drawing in the saved image for the structure. Some transcripts describe it differently.'));
-    source.append(link('Open Homework ' + assignment + ' in Wiley through Canvas', original));
+    source.append(assignmentLink());
     source.classList.add('redo-source');
     source.open = conflict || (initial && assignment === '8A' && overlappingHeader.has(item.n));
     return [...content, source];
@@ -928,15 +932,22 @@ if(typeof module!=='undefined'&&module.exports)module.exports=MolecularGrader;
     '8A:5:step3': halohydrin.slice(3, 5),
   };
 
+  function hasWorkedAnswer(check, frames) {
+    return Boolean(check?.summary || frames?.length || check?.steps?.length ||
+      check?.image || check?.molecules?.length);
+  }
+
   function answerStatus(host, response, choice, check, frames) {
     host.replaceChildren();
     if (!response.submitted) return;
-    if (response.selected?.length && choice?.answer) {
-      const correct = sameChoices(response.selected, choice.answer);
-      const feedback = element('div', '', { class: 'feedback' + (correct ? '' : ' miss') });
-      feedback.append(element('strong', correct ? 'Correct' : 'Check your selection'));
-      if (!correct) feedback.append(element('p', 'Answer · ' + choice.answer.map((n) => choice.options[n - 1]).join(' / ')));
-      feedback.append(element('p', choice.explanation));
+    if (choice?.answer?.length) {
+      const selected = response.selected?.length;
+      const correct = selected && sameChoices(response.selected, choice.answer);
+      const feedback = element('div', '', { class: 'feedback' + (selected && !correct ? ' miss' : '') });
+      if (selected) feedback.append(element('strong', correct ? 'Correct' : 'Check your selection'));
+      feedback.append(element('h4', 'Correct answer'));
+      feedback.append(element('p', choice.answer.map(index => choice.options[index - 1]).join(' / ')));
+      if (choice.explanation) feedback.append(element('p', choice.explanation));
       host.append(feedback);
     } else if (response.molfile && check?.draw) {
       const drawing = drawingFeedback(response.molfile, check);
@@ -945,20 +956,25 @@ if(typeof module!=='undefined'&&module.exports)module.exports=MolecularGrader;
         drawing?.ok === false ? 'Check your drawing' : 'Drawing saved for self-review'));
       if (drawing?.message) feedback.append(element('p', drawing.message));
       host.append(feedback);
-    } else {
-      host.append(element('p', 'Answer saved for self-review.'));
     }
-    if (check) {
-      const comparison = [];
-      if (check.summary) comparison.push(element('p', check.summary));
-      if (frames?.length) comparison.push(mechanismComparison(frames));
-      if (check.steps?.length) {
+    if (hasWorkedAnswer(check, frames)) {
+      const model = element('section', '', { class: 'feedback redo-worked-answer', 'aria-label': 'Worked answer' });
+      model.append(element('h4', 'Worked answer'));
+      if (check?.summary) model.append(element('p', check.summary));
+      if (frames?.length) model.append(mechanismComparison(frames));
+      if (check?.steps?.length) {
         const steps = element('ol');
         steps.append(...check.steps.map((step) => element('li', step)));
-        comparison.push(frames?.length ? disclosure('Written steps', steps) : steps);
+        model.append(frames?.length ? disclosure('Written steps', steps) : steps);
       }
-      if (check.image || check.molecules?.length) comparison.push(workedFigures(check));
-      if (comparison.length) host.append(disclosure('Compare with the worked answer', ...comparison));
+      if (check?.image || check?.molecules?.length) model.append(workedFigures(check));
+      host.append(model);
+    }
+    if (!host.children.length) {
+      const feedback = element('div', '', { class: 'feedback' });
+      feedback.append(element('h4', 'Saved for self-review'),
+        element('p', 'This part has no verified answer in the Study Desk yet.'), assignmentLink());
+      host.append(feedback);
     }
   }
 
@@ -1008,8 +1024,10 @@ if(typeof module!=='undefined'&&module.exports)module.exports=MolecularGrader;
     const frames = arrowsByPart[id];
     const form = element('form', '', { class: 'redo-response', 'aria-label': 'Your answer' });
     const problem = element('p', '', { class: 'redo-problem', role: 'status' });
-    const result = element('div', '', { class: 'redo-answer-state', 'aria-live': 'polite' });
-    const confirm = element('button', choice?.answer || check?.draw ? 'Check answer' : 'Save answer',
+    const result = element('div', '', { class: 'redo-answer-state', 'aria-live': 'polite', tabindex: '-1' });
+    const submitLabel = choice?.answer?.length || check?.draw ? 'Check answer' :
+      hasWorkedAnswer(check, frames) ? 'Save and show answer' : 'Save for self-review';
+    const confirm = element('button', submitLabel,
       { class: 'button', type: 'submit' });
     form.append(element('h4', 'Your answer'));
 
@@ -1088,6 +1106,8 @@ if(typeof module!=='undefined'&&module.exports)module.exports=MolecularGrader;
       save();
       updateHeader();
       answerStatus(result, response, choice, check, frames);
+      result.focus({ preventScroll: true });
+      result.scrollIntoView({ block: 'nearest' });
     });
     answerStatus(result, response, choice, check, frames);
     return form;
