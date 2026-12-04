@@ -2250,6 +2250,12 @@ window.STUDY_COURSES.chem.quizPractice = {
 
     return `${back('All courses', '#home')}${intro(course.name, course.lead, course.code)}
       ${actionCard(course, featured)}
+      ${chemistry ? actionCard(course, {
+        title: 'Chapters 8 and 9 MC Bank',
+        description: '214 questions with immediate feedback. Pick alkenes, alkynes, or both.',
+        label: 'Open Chapters 8 and 9 MC Bank',
+        href: './chapter89-quiz.html',
+      }) : ''}
       ${chemistry ? liveChapter8Homework() + liveChapter8Reading() : ''}
       <section class="section"><h2>Practice</h2>${tools(primaryActivities)}</section>
       ${count ? `<p class="section">${count} Chapter 8 or 9 answer${count === 1 ? ' was' : 's were'} checked today in this browser.</p>` : ''}
