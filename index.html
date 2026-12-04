@@ -2175,6 +2175,13 @@ window.STUDY_COURSES.chem.quizPractice = {
     href: chapter8BankRoot + '/b',
   };
 
+  const chapter89BankAction = {
+    title: 'Chapters 8 and 9 MC Bank',
+    description: '117 reaction cards. Find the missing reagent, product, or starting material.',
+    label: 'Open Chapters 8 and 9 MC Bank',
+    href: './chapter89-quiz.html',
+  };
+
   function home() {
     const current = [state.last, ...keys].find((key) => keys.includes(key) && practice(key) && state.seen[key] && !resumeSession(key).done);
     const due = reviewEntries().filter((entry) => entry.due <= Date.now()).length;
@@ -2187,6 +2194,7 @@ window.STUDY_COURSES.chem.quizPractice = {
           : null;
 
     return `${intro('What are you studying?', 'Choose a course to start a problem or review a topic.')}
+      ${actionCard(courses.chem, chapter89BankAction)}
       ${localWiley ? actionCard(courses.chem, wileyGuide) : ''}
       ${summary ? `<section class="resume section"><div><h2>${html(summary.title)}</h2><p>${html(summary.description)}</p></div>${link(summary.label, summary.href, 'button secondary')}</section>` : ''}
       <div class="subjects section">
@@ -2250,12 +2258,7 @@ window.STUDY_COURSES.chem.quizPractice = {
 
     return `${back('All courses', '#home')}${intro(course.name, course.lead, course.code)}
       ${actionCard(course, featured)}
-      ${chemistry ? actionCard(course, {
-        title: 'Chapters 8 and 9 MC Bank',
-        description: '214 questions with immediate feedback. Pick alkenes, alkynes, or both.',
-        label: 'Open Chapters 8 and 9 MC Bank',
-        href: './chapter89-quiz.html',
-      }) : ''}
+      ${chemistry ? actionCard(course, chapter89BankAction) : ''}
       ${chemistry ? liveChapter8Homework() + liveChapter8Reading() : ''}
       <section class="section"><h2>Practice</h2>${tools(primaryActivities)}</section>
       ${count ? `<p class="section">${count} Chapter 8 or 9 answer${count === 1 ? ' was' : 's were'} checked today in this browser.</p>` : ''}
